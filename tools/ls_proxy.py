@@ -1,16 +1,14 @@
-"""LittleSkin 元数据代理：在 skinDomains 里追加本机地址，让 MC 客户端接受
-指向本机的纹理 URL。
+"""LittleSkin 元数据代理：给 skinDomains 追加本机地址。
 
-MC 客户端（1.20.2+）用 authlib 的 isAllowedTextureDomain 校验纹理 URL 的域名，
-白名单来自 Yggdrasil 根元数据的 skinDomains 字段。LittleSkin 写死为
-["littleskin.cn"]，所以自定义 URL 会被客户端直接拒绝，一个请求都不会发。
+背景：MC 客户端（1.20.2+）用 authlib 的 isAllowedTextureDomain 校验纹理 URL 的
+域名，白名单来自 Yggdrasil 根元数据的 skinDomains 字段。LittleSkin 写死为
+["littleskin.cn"]，所以指向本机的纹理 URL 会被客户端直接拒绝，一个请求都不发。
 
 这个代理把 LittleSkin 的响应原样转发，只在根元数据（GET /）里给 skinDomains
-追加一个域名。客户端把 apiRoot 指向它即可。
+追加一个域名。客户端把 Yggdrasil 地址指向它即可。
 """
 import http.server
 import json
-import ssl
 import sys
 import urllib.error
 import urllib.request
@@ -27,8 +25,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         sys.stderr.write("[ls_proxy] " + (fmt % args) + "\n")
 
     def _proxy(self, method):
-        path = self.path
-        url = UPSTREAM + path
+        url = UPSTREAM + self.path
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length) if length else None
 
@@ -47,16 +44,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             ctype = e.headers.get("Content-Type", "application/json")
             status = e.code
         except Exception as e:
-            self.send_response(502)
             msg = json.dumps({"error": str(e)}).encode()
+            self.send_response(502)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(msg)))
             self.end_headers()
             self.wfile.write(msg)
             return
 
-        # 只改根元数据（GET /），其它接口原样透传
-        if method == "GET" and path in ("/", ""):
+        if method == "GET" and self.path in ("/", ""):
             try:
                 j = json.loads(data.decode("utf-8"))
                 domains = j.get("skinDomains")
@@ -90,6 +86,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     srv = http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    print(f"[ls_proxy] listening on 0.0.0.0:{PORT}, upstream={UPSTREAM}, "
-          f"extra skinDomain={EXTRA_DOMAIN}", flush=True)
+    print(f"[ls_proxy] 0.0.0.0:{PORT} -> {UPSTREAM} (skinDomains += {EXTRA_DOMAIN})",
+          flush=True)
     srv.serve_forever()
