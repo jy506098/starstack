@@ -1,0 +1,8 @@
+{
+    "apiversion":  "2",
+    "name":  "StarStackSelector",
+    "version":  "1.0.0",
+    "description":  "全身皮肤选择器 NPC - 网易版 (StarStack)",
+    "author":  "StarStack",
+    "target_obj":  ["game"]
+}

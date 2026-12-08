@@ -1,0 +1,28 @@
+{
+    "format_version":  2,
+    "header":  {
+                   "name":  "StarStack Selector (Behavior)",
+                   "description":  "全身皮肤选择器 NPC - 基岩版行为包 (StarStack)",
+                   "uuid":  "7f3a2b1c-0001-4a5b-8c9d-000000000001",
+                   "version":  [1, 0, 0],
+                   "min_engine_version":  "1.21.0"
+               },
+    "modules":  [
+                    {
+                        "type":  "data",
+                        "uuid":  "7f3a2b1c-0002-4a5b-8c9d-000000000002",
+                        "version":  [1, 0, 0]
+                    },
+                    {
+                        "type":  "script",
+                        "uuid":  "7f3a2b1c-0003-4a5b-8c9d-000000000003",
+                        "version":  [1, 0, 0]
+                    }
+                ],
+    "dependencies":  [
+                       {
+                           "module_name":  "minecraft-standard",
+                           "version":  [1, 0, 0]
+                       }
+                   ]
+}

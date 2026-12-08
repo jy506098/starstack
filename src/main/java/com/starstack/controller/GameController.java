@@ -36,7 +36,42 @@ public class GameController {
         }
         model.addAttribute("games", CatalogData.GAME_LIST);
         model.addAttribute("prices", CatalogData.GAME_PRICES);
+        // SpEL 在 th:each 里无法用 ${prices[game].price} 取嵌套 map：
+        //   prices[game]  -> game 被当成属性引用 -> null
+        //   prices[#game] -> Thymeleaf 迭代变量在 SpEL 索引位置不受支持 ("No index")
+        // 所以在这里把每个游戏的价格预先摊平成一个 bean 列表，模板直接遍历。
+        model.addAttribute("gameCards", buildGameCards(CatalogData.GAME_LIST,
+                CatalogData.GAME_PRICES, u));
         return "game_center";
+    }
+
+    /**
+     * 游戏卡片 bean：名字 + 价格 + 是否已解锁，模板直接遍历这个列表，
+     * 避免在 Thymeleaf 里对嵌套 map 做索引（SpEL 索引在 th:each 变量上不可用）。
+     */
+    public static class GameCard {
+        private final String name;
+        private final int price;
+        private final boolean unlocked;
+        public GameCard(String name, int price, boolean unlocked) {
+            this.name = name; this.price = price; this.unlocked = unlocked;
+        }
+        public String getName() { return name; }
+        public int getPrice() { return price; }
+        public boolean isUnlocked() { return unlocked; }
+    }
+
+    private static java.util.List<GameCard> buildGameCards(
+            java.util.List<String> games,
+            java.util.Map<String, java.util.Map<String, Object>> prices,
+            User user) {
+        java.util.List<GameCard> out = new java.util.ArrayList<>();
+        for (String g : games) {
+            java.util.Map<String, Object> p = prices.get(g);
+            int price = p == null ? 0 : ((Number) p.getOrDefault("price", 0)).intValue();
+            out.add(new GameCard(g, price, user.hasUnlocked(g)));
+        }
+        return out;
     }
 
     @PostMapping("/buy_game")

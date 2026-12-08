@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>游戏中心 - StarStack</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="stylesheet" href="/css/games.css">
 </head>
 <body th:classappend="${ctx.hasCyberTshirt} ? 'cyber-tshirt' : ''">
@@ -19,19 +21,19 @@
 
         <div class="item-grid">
             <div class="item-card"
-                 th:each="game : ${games}"
-                 th:classappend="${#lists.contains(ctx.unlockedContent, game)} ? 'unlocked' : ''">
-                <h3 th:text="${game}">game</h3>
+                 th:each="card : ${gameCards}"
+                 th:classappend="${card.unlocked} ? 'unlocked' : ''">
+                <h3 th:text="${card.name}">game</h3>
                 <div class="item-footer">
                     <span class="item-price">
-                        💰 <span th:text="${prices[game].price}">0</span>
+                        💰 <span th:text="${card.price}">0</span>
                     </span>
                     <a class="btn btn-primary"
-                       th:if="${#lists.contains(ctx.unlockedContent, game)}"
-                       th:href="@{/play_game/{name}(name=${game})}">开始游戏</a>
-                    <form th:unless="${#lists.contains(ctx.unlockedContent, game)}"
+                       th:if="${card.unlocked}"
+                       th:href="@{/play_game/{name}(name=${card.name})}">开始游戏</a>
+                    <form th:unless="${card.unlocked}"
                           method="post" action="/buy_game" style="display:inline;">
-                        <input type="hidden" name="game" th:value="${game}">
+                        <input type="hidden" name="game" th:value="${card.name}">
                         <button class="btn btn-primary" type="submit">购买</button>
                     </form>
                 </div>

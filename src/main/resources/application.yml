@@ -10,6 +10,13 @@ server:
         name: STARSTACK_SESSION
   tomcat:
     uri-encoding: UTF-8
+    # 访问日志：用来确认 MC 客户端有没有真的来下载 NPC 皮肤 PNG
+    accesslog:
+      enabled: true
+      directory: ${STARSTACK_DATA_DIR:./data}
+      prefix: access
+      suffix: .log
+      pattern: '%t %h "%r" %s %b'
 spring:
   application:
     name: starstack
@@ -31,6 +38,17 @@ spring:
     init:
       mode: always
       continue-on-error: false
+  web:
+    resources:
+      # NPC 皮肤等需要被局域网客户端直接下载的资源，放在 data/public/ 下。
+      # 用 ${STARSTACK_DATA_DIR:./data} 跟随数据目录，兼容安装版与开发版。
+      static-locations:
+        - classpath:/static/
+        - file:./data/public/
+      # 多位置静态资源必须开启 chain，否则外部目录不生效（Spring Boot 3 行为）。
+      chain:
+        enabled: true
+        cache: false
   thymeleaf:
     cache: false
     prefix: classpath:/templates/

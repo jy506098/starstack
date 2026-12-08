@@ -51,11 +51,11 @@ target/
 !mcplugin/StarStack.jar
 !mcplugin/StarStackmc.jar
 # MC plugin compile scratch dirs
-mc/plugin/staging/
-mc/plugin/stg_compile/
-mc/plugin/stg2/
-mc/plugin/build/
-mc/plugin/test_build/
+minecraft/plugin/staging/
+minecraft/plugin/stg_compile/
+minecraft/plugin/stg2/
+minecraft/plugin/build/
+minecraft/plugin/test_build/
 
 # frontend-maven-plugin-managed Node install
 .node/
@@ -70,10 +70,22 @@ dist/
 *.orig
 
 # MC server files (referenced by mc/ build scripts)
-mc/server/
-mc/spark/
+minecraft/server/
+minecraft/spark/
 
 # SQLite DB generated at runtime
 data/*.db
 data/*.db-shm
 data/*.db-wal
+
+# 本地调试产物 / 个人配置
+/fw.txt
+/export_config.txt
+/tools/*.png
+/tools/__pycache__/
+/tools/*.txt
+/minecraft/playserver/nide8auth.cache
+# 安装器构建中间产物（107MB，超过 GitHub 100MB 限制）
+/app/client/installer/StarStack-app.zip
+/app/client/installer/installer.exe
+/app/client/installer/uninstaller.exe

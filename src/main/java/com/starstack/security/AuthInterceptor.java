@@ -52,7 +52,8 @@ public class AuthInterceptor implements HandlerInterceptor {
             || path.startsWith("/static/") || path.startsWith("/css/")
             || path.startsWith("/js/") || path.startsWith("/images/")
             || path.startsWith("/avatars/") || path.startsWith("/api/vip_status")
-            || path.equals("/favicon.ico")) return true;
+            || path.startsWith("/public/")
+            || path.equals("/favicon.ico") || path.equals("/favicon.png")) return true;
         return false;
     }
 }

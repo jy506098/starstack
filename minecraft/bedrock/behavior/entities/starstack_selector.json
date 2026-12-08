@@ -1,0 +1,73 @@
+{
+    "format_version":  "1.21.0",
+    "minecraft:entity":  {
+        "description":  {
+            "identifier":  "starstack:selector",
+            "is_spawnable":  false,
+            "family":  ["starstack_selector"]
+        },
+        "components":  {
+            "minecraft:type_family":  {
+                "type_family":  "monster",
+                "sort_index":  1
+            },
+            "minecraft:physics":  {
+                "has_gravity":  false,
+                "has_collision":  false,
+                "push_through":  false
+            },
+            "minecraft:collision_box":  {
+                "width":  0.6,
+                "height":  1.95
+            },
+            "minecraft:pushable":  {
+                "is_pushable":  false
+            },
+            "minecraft:knockback_resistance":  {
+                "value":  1.0
+            },
+            "minecraft:health":  {
+                "value":  10,
+                "max":  10
+            },
+            "minecraft:damage_sensor":  {
+                "on_damage":  [{ "event": "entity_hurt", "target": "self" }]
+            },
+            "minecraft:hurt_by_thunder":  {
+                "damage":  0
+            },
+            "minecraft:fire_immune":  {},
+            "minecraft:behavior_float":  {
+                "float_height":  0.0
+            },
+            "minecraft:is-hidden":  false,
+            "minecraft:interact":  {
+                "interact_text":  "§6✦ 世界选择器",
+                "radius":  3,
+                "is_enabled":  true,
+                "on_interact":  {
+                    "event":  "starstack:open_selector",
+                    "target":  "self"
+                }
+            }
+        }
+    },
+    "component_groups":  {
+        "starstack:invulnerable":  {
+            "minecraft:damage_sensor":  {
+                "on_damage":  []
+            }
+        }
+    },
+    "events":  {
+        "starstack:open_selector":  {
+            "sequence":  [
+                { "run_command": { "command": "starstack_selector_interact", "target": "other" } },
+                { "add": { "component_groups": ["starstack:invulnerable"] } }
+            ]
+        },
+        "entity_hurt":  {
+            "add":  { "component_groups": ["starstack:invulnerable"] }
+        }
+    }
+}

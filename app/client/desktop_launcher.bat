@@ -1,52 +1,20 @@
 @echo off
 chcp 65001 > nul
-REM Windows 桌面壳一键启动脚本
+REM Windows 桌面启动器（只有 Java）：启动已安装的 StarStack 桌面应用并打开浏览器
 cd /d "%~dp0"
 
-echo ==============================================
-echo   留言板 + 贪吃蛇联机  桌面版启动器
-echo ==============================================
-echo.
-
-REM 检查 Python
-where python >nul 2>nul
-if errorlevel 1 (
-    echo [错误] 未检测到 Python，请先安装 Python 3.8+
-    pause
-    exit /b 1
+set "APP=%LOCALAPPDATA%\Programs\StarStack\StarStack.exe"
+if not exist "%APP%" set "APP=%~dp0dist\StarStack\StarStack.exe"
+if not exist "%APP%" (
+    echo [错误] 未找到 StarStack.exe，请先跑 build.bat 并双击 dist\INSTALL.exe
+    pause & exit /b 1
 )
 
-REM 检查依赖（flask/gevent/geventwebsocket 用于后端，pywebview 用于窗口壳）
-echo [1/3] 检查依赖...
-python -c "import flask, gevent, geventwebsocket, webview" >nul 2>nul
-if errorlevel 1 (
-    echo [2/3] 安装依赖...
-    python -m pip install -r requirements.txt
-    if errorlevel 1 (
-        echo [错误] 依赖安装失败
-        pause
-        exit /b 1
-    )
-) else (
-    echo [2/3] 依赖已安装，跳过
-)
+echo [1/2] 启动后端（数据在 %LOCALAPPDATA%\StarStack\data）...
+start "" "%APP%"
 
-echo [3/3] 启动桌面窗口...
-echo.
-echo 提示：
-echo   - 关闭窗口即可同时退出后端进程
-echo   - 如不想显示控制台，可改用 pythonw.exe
-echo   - 共享数据：app/ 与 website/ 共享同一份 users.json / messages.json
-echo.
-
-REM 如果 users.json / messages.json 还没建立硬链接，先建上
-if not exist "users.json" if exist "..\website\users.json" (
-    mklink /H "users.json" "..\website\users.json" >nul 2>nul
-)
-if not exist "messages.json" if exist "..\website\messages.json" (
-    mklink /H "messages.json" "..\website\messages.json" >nul 2>nul
-)
-
-python desktop.py
-
+echo [2/2] 等待服务就绪（约 10 秒）后打开浏览器...
+timeout /t 10 /nobreak >nul
+start http://localhost/
+echo 已打开 http://localhost/（关窗口不会关后端，卸载请跑 dist\UNINSTALL.exe）
 pause

@@ -1,0 +1,17 @@
+{
+    "format_version":  2,
+    "header":  {
+                   "name":  "StarStack Selector (Resource)",
+                   "description":  "全身皮肤选择器 NPC - 基岩版资源包 (StarStack)",
+                   "uuid":  "8e4b3c2d-0001-4b6c-9d0e-000000000001",
+                   "version":  [1, 0, 0],
+                   "min_engine_version":  "1.21.0"
+               },
+    "modules":  [
+                    {
+                        "type":  "resources",
+                        "uuid":  "8e4b3c2d-0002-4b6c-9d0e-000000000002",
+                        "version":  [1, 0, 0]
+                    }
+                ]
+}

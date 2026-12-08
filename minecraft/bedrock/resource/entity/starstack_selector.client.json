@@ -1,0 +1,43 @@
+{
+    "format_version":  "1.10.0",
+    "minecraft:client_entity":  {
+        "description":  {
+            "identifier":  "starstack:selector",
+            "render_controllers":  ["controller.render_controllers.starstack_selector"]
+        },
+        "render_controllers":  {
+            "controller.render_controllers.starstack_selector":  {
+                "render_controllers":  [{ "render_controller": "controller.render.starstack_selector" }]
+            }
+        },
+        "components":  {
+            "minecraft:geometry":  {
+                "identifier":  "geometry.humanoid.64x64paint"
+            },
+            "minecraft:materials":  {
+                "value":  "entity_alphatest",
+                "arc":  "controller.render.starstack_selector"
+            },
+            "minecraft:render_controllers":  {
+                "selector":  {
+                    "textures":  ["textures/entity/starstack-selector"],
+                    "arc":  "controller.render.starstack_selector"
+                }
+            },
+            "minecraft:textures":  {
+                "textures":  ["textures/entity/starstack-selector"]
+            },
+            "minecraft:animation_controllers":  {
+                "move":  {
+                    "initial_state":  "default",
+                    "state_transition":  {
+                        "default":  { "move": "controller.animation.starstack_selector.move" }
+                    }
+                }
+            },
+            "minecraft:animations":  {
+                "move":  "controller.animation.starstack_selector.move"
+            }
+        }
+    }
+}

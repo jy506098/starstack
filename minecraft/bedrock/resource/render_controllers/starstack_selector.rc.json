@@ -1,0 +1,18 @@
+{
+    "format_version":  "1.10.0",
+    "controllers":  {
+        "controller.render.starstack_selector":  {
+            "arrays":  {
+                "textures":  {
+                    "selector":  ["textures/entity/starstack-selector"]
+                }
+            },
+            "states":  {
+                "default":  {
+                    "arrays":  { "textures": "selector" },
+                    "textures":  ["array.textures.selector"]
+                }
+            }
+        }
+    }
+}

@@ -1,38 +1,23 @@
 #!/usr/bin/env bash
-# Unix 一键打包脚本：生成 dist/StarStack.exe (PyInstaller --onefile)
+# Unix 一键打包脚本（只有 Java，无 Python）：mvn package → jpackage app-image
+# 产物: dist/StarStack/StarStack（Linux 下为可启动目录；Windows 上跑 build.bat）
 set -e
 cd "$(dirname "$0")"
 
-echo "=============================================="
-echo "  StarStack 桌面壳打包 (PyInstaller --onefile)"
-echo "=============================================="
-echo
+JAVA_HOME="${JAVA_HOME:-/c/BurpSuite V2024.1.1/jdk}"
 
-# 选 Python
-if [ -x ../.venv/bin/python ]; then
-    PYEXE="../.venv/bin/python"
-elif command -v python3 >/dev/null 2>&1; then
-    PYEXE=python3
-else
-    echo "[错误] 未检测到 Python"
-    exit 1
-fi
+echo "[1/2] Maven 打包..."
+"$JAVA_HOME/bin/java" --version >/dev/null
+mvn -q -f ../../pom.xml package -DskipTests
 
-echo "[1/4] 检查依赖..."
-if ! $PYEXE -c "import flask, gevent, geventwebsocket, webview, PyInstaller" >/dev/null 2>&1; then
-    echo "[2/4] 安装缺失依赖..."
-    $PYEXE -m pip install -r requirements.txt
-    $PYEXE -m pip install pyinstaller
-fi
-
-rm -rf build dist StarStack.spec
-
-echo "[3/4] PyInstaller 打包中..."
-$PYEXE -m PyInstaller build.spec
+echo "[2/2] jpackage app-image..."
+rm -rf dist
+"$JAVA_HOME/bin/jpackage" --type app-image --name StarStack \
+  --input ../../target --main-jar starstack.jar \
+  --main-class com.starstack.StarStackApplication \
+  --icon ../../图标.ico --dest dist \
+  --java-options "-DSTARSTACK_DATA_DIR=$HOME/.starstack/data" \
+  --java-options "-Dfile.encoding=UTF-8"
 
 echo
-echo "[4/4] 完成！"
-echo
-echo "输出文件: dist/StarStack.exe"
-echo "启动 GUI:  dist/StarStack.exe"
-echo "仅后端:    dist/StarStack.exe --backend"
+echo "完成！输出: dist/StarStack/"

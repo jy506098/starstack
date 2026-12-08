@@ -1,34 +1,17 @@
 #!/usr/bin/env bash
-# Linux/macOS 一键启动脚本
+# Unix 一键启动脚本（只有 Java）：直接跑 Spring Boot fat jar
 set -e
 cd "$(dirname "$0")"
 
-echo "=============================================="
-echo "  留言板 + 贪吃蛇联机  启动脚本 (Unix)"
-echo "=============================================="
-echo
+JAVA_HOME="${JAVA_HOME:-/c/BurpSuite V2024.1.1/jdk}"
 
-# 检查 Python
-if ! command -v python3 >/dev/null 2>&1; then
-    echo "[错误] 未检测到 python3，请先安装 Python 3.8+"
-    exit 1
-fi
-
-echo "[1/3] 检查依赖..."
-if ! python3 -c "import flask, gevent, geventwebsocket" >/dev/null 2>&1; then
-    echo "[2/3] 安装依赖..."
-    python3 -m pip install -r requirements.txt
-else
-    echo "[2/3] 依赖已安装，跳过"
-fi
-
-echo "[3/3] 启动服务..."
-echo
-echo "访问地址："
-echo "  留言板首页:  http://localhost:5000/"
-echo "  贪吃蛇联机:  ws://localhost:5000/snake_ws"
-echo
+echo "[1/2] 启动服务（端口 80）..."
+echo "  留言板首页:  http://localhost/"
+echo "  贪吃蛇联机:  ws://localhost/ws/snake"
 echo "按 Ctrl+C 停止服务"
 echo
 
-python3 app.py
+"$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 \
+  -DSTARSTACK_DATA_DIR="$(pwd)/../../data" \
+  -DSTARSTACK_LEGACY_DIR="$(pwd)" \
+  -jar ../../target/starstack.jar

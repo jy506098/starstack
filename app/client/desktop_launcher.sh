@@ -1,30 +1,17 @@
 #!/usr/bin/env bash
-# Linux/macOS 桌面壳一键启动脚本
+# Unix 桌面启动器（只有 Java）：跑 app-image 里的启动器并开浏览器
 set -e
 cd "$(dirname "$0")"
 
-echo "=============================================="
-echo "  留言板 + 贪吃蛇联机  桌面版启动器 (Unix)"
-echo "=============================================="
-echo
-
-# 检查 Python
-if ! command -v python3 >/dev/null 2>&1; then
-    echo "[错误] 未检测到 python3，请先安装 Python 3.8+"
+APP="$(pwd)/dist/StarStack/StarStack"
+if [ ! -x "$APP" ]; then
+    echo "[错误] 未找到 $APP，请先跑 build.sh"
     exit 1
 fi
 
-echo "[1/3] 检查依赖..."
-if ! python3 -c "import flask, gevent, geventwebsocket, webview" >/dev/null 2>&1; then
-    echo "[2/3] 安装依赖..."
-    python3 -m pip install -r requirements.txt
-else
-    echo "[2/3] 依赖已安装，跳过"
-fi
+echo "[1/2] 启动后端..."
+"$APP" &
 
-echo "[3/3] 启动桌面窗口..."
-echo
-echo "提示：关闭窗口即可同时退出后端进程"
-echo
-
-python3 desktop.py
+echo "[2/2] 等待服务就绪后打开浏览器..."
+sleep 10
+(xdg-open http://localhost/ 2>/dev/null) || true
