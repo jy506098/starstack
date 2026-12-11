@@ -9,10 +9,11 @@ cd /d "%~dp0"
 set "DIST=%~dp0..\dist"
 set "CSC=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
-echo [1/4] compiling installer stubs...
-"%CSC%" /nologo /target:exe /out:installer.exe Installer.cs /r:System.IO.Compression.dll /r:System.Core.dll
+REM /target:winexe = Windows GUI subsystem, no console window at runtime
+echo [1/4] compiling installer stubs (GUI)...
+"%CSC%" /nologo /target:winexe /out:installer.exe Installer.cs /r:System.IO.Compression.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll
 if errorlevel 1 ( echo [ERR] csc Installer.cs failed & exit /b 1 )
-"%CSC%" /nologo /target:exe /out:uninstaller.exe Uninstaller.cs
+"%CSC%" /nologo /target:winexe /out:uninstaller.exe Uninstaller.cs /r:System.Drawing.dll /r:System.Windows.Forms.dll
 if errorlevel 1 ( echo [ERR] csc Uninstaller.cs failed & exit /b 1 )
 
 echo [2/4] zipping app-image + uninstaller...

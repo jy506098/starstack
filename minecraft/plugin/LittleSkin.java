@@ -483,9 +483,32 @@ public class LittleSkin implements Listener {
         }
     }
 
+    /**
+     * 检查 spigot.yml 的 players.disable-saving。
+     *
+     * <p>Paper 26.4 移除了 {@code Server.Spigot.getConfig()}，直接调会抛
+     * NoSuchMethodError。这里改成自己读 spigot.yml 文件，只为打印一条警告，
+     * 读不到就跳过（不影响功能）。
+     */
     private void warnIfPaperSaveEnabled() {
         try {
-            boolean saved = org.bukkit.Bukkit.spigot().getConfig().getBoolean("players.disable-saving", false);
+            File spigot = new File(Bukkit.getServer().getWorldContainer(), "spigot.yml");
+            if (!spigot.exists()) return;
+            boolean saved = false;
+            boolean inPlayers = false;
+            for (String line : java.nio.file.Files.readAllLines(spigot.toPath())) {
+                String t = line.trim();
+                if (t.startsWith("players:")) { inPlayers = true; continue; }
+                if (inPlayers && !t.startsWith("#") && t.contains(":")) {
+                    String key = t.substring(0, t.indexOf(':')).trim();
+                    if ("disable-saving".equals(key)) {
+                        saved = Boolean.parseBoolean(t.substring(t.indexOf(':') + 1).trim());
+                        break;
+                    }
+                } else if (inPlayers && !t.isEmpty() && !t.startsWith("#")) {
+                    break;   // 出了 players: 段
+                }
+            }
             if (!saved) {
                 plugin.getLogger().warning("[LittleSkin] spigot.yml `players.disable-saving` is NOT true");
                 plugin.getLogger().warning("[LittleSkin] Paper will write offline-UUID .dat in addition to our snapshots.");

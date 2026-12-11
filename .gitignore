@@ -89,3 +89,60 @@ data/*.db-wal
 /app/client/installer/StarStack-app.zip
 /app/client/installer/installer.exe
 /app/client/installer/uninstaller.exe
+
+# ViaProxy 26.4 自编译源码与运行时目录
+# (运行时 jar 在 viaproxy-run/ 下, 由 start-with-via-proxy.bat 引用, 不入库)
+viaproxy-src/
+viaproxy-run/
+/viaplugins/*.jar
+# 运行时用的 Via 插件 jar 保留在 minecraft/playserver 下 (见该目录)
+# 自编译的 ViaVersion/ViaBackwards 26.4 源码
+vv264-src/
+vb264-src/
+vb2-src/
+
+# 升级过程产生的临时文件 / 世界备份
+/art.json
+/b263.json
+/b264.json
+/bwb.json
+/bwr.json
+/files.json
+/fork.json
+/mc264_meta.json
+/vv_meta.xml
+/vv_prs.json
+/via_api.json
+/via_gh.json
+/vp*.json
+/via*.json
+/minecraft/playserver/backup/
+
+/minecraft/playserver/world-26.3-downgraded-*/
+/minecraft/playserver/paper.pid
+/minecraft/playserver/*.pid
+
+# Via / Modrinth 探测用的临时 json
+/mr_*.json
+/mv2.json
+/need_libs.json
+/p_via*.json
+/viaproxy-*.jar
+
+# 探测/构建过程的一次性文件
+/art.json
+/vp*.json
+/vproxy.json
+/vl*.json
+/vm.json
+/vv_*.json
+/paper*.json
+/prs.json
+/rel.json
+/repos.json
+/saves.json
+/sr*.json
+/via*.yml
+/viabedrock/
+/via_snap.txt
+/vl_readme.md
