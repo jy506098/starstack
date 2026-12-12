@@ -38,15 +38,15 @@ public class AuthLibServices {
      * LittleSkin 这类 authlib 站点完全没法用：代理拿到的 hasJoined 结果永远是空。
      *
      * <p>apiRoot 形如 {@code https://littleskin.cn/api/yggdrasil}。authlib 的会话
-     * 地址是 {@code <sessionHost>/minecraft/hasJoined}，所以 sessionHost 要填
-     * {@code <apiRoot>/sessionserver/session}，最终请求的正是 LittleSkin 的
+     * 地址是 {@code <sessionHost>/session/minecraft/hasJoined}，所以 sessionHost 要填
+     * {@code <apiRoot>/sessionserver}，最终请求的正是 LittleSkin 的
      * {@code /api/yggdrasil/sessionserver/session/minecraft/hasJoined}。
      */
     public static void useAuthServer(final String apiRoot) {
         if (apiRoot == null || apiRoot.isBlank()) return;
         try {
             final String root = apiRoot.endsWith("/") ? apiRoot.substring(0, apiRoot.length() - 1) : apiRoot;
-            final Environment environment = new Environment(root + "/sessionserver/session", root, "custom");
+            final Environment environment = new Environment(root + "/sessionserver", root, "custom");
             final YggdrasilAuthenticationService service = new YggdrasilAuthenticationService(Proxy.NO_PROXY, environment);
             AUTHENTICATION_SERVICE = service;
             SESSION_SERVICE = service.createMinecraftSessionService();

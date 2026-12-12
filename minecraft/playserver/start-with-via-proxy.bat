@@ -63,8 +63,8 @@ if exist "%PROXY_JAR%" (
         --target-version "26.3" ^
         --bind-address 0.0.0.0:25565 ^
         --auth-server-url "https://littleskin.cn/api/yggdrasil" ^
-        --proxy-online-mode ^
-        --auth-method none
+        --proxy-online-mode=true ^
+        --auth-method NONE
 ) else (
     echo [警告] 找不到 ViaProxy jar: %PROXY_JAR%
     echo [警告] 只有 >= 1.7.2 的客户端能连。
