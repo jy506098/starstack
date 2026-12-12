@@ -91,9 +91,19 @@ data/*.db-wal
 /app/client/installer/uninstaller.exe
 
 # ViaProxy 26.4 自编译源码与运行时目录
-# (运行时 jar 在 viaproxy-run/ 下, 由 start-with-via-proxy.bat 引用, 不入库)
-viaproxy-src/
+# ViaProxy 定制分支的源码入库（可重新构建），只忽略构建产物
+viaproxy-src/build/
+viaproxy-src/.gradle/
+viaproxy-src/logs/
+viaproxy-src/.kotlin/
 viaproxy-run/
+
+# 代理运行目录：只入库配置，忽略运行时产物
+/minecraft/playserver/via/logs/
+/minecraft/playserver/via/jars/
+/minecraft/playserver/via/plugins/
+/minecraft/playserver/via/viabedrock/
+/minecraft/playserver/via/saves.json
 /viaplugins/*.jar
 # 运行时用的 Via 插件 jar 保留在 minecraft/playserver 下 (见该目录)
 # 自编译的 ViaVersion/ViaBackwards 26.4 源码
