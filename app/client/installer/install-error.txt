@@ -1,3 +1,0 @@
-System.NullReferenceException: 未将对象引用设置到对象的实例。
-   在 Installer.Run()
-   在 Installer.Main()

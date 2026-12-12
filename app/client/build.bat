@@ -3,6 +3,7 @@ chcp 65001 > nul
 REM Windows 一键打包脚本（只有 Java，无 Python）：
 REM   [1] mvn package  → ..\..\target\starstack.jar (Spring Boot fat jar)
 REM   [2] jpackage --type app-image → dist\StarStack\StarStack.exe（自带精简 runtime）
+REM       桌面模式: -Dstarstack.desktop=true → 真正的桌面窗口，不是开浏览器
 REM   [3] IExpress 生成 dist\INSTALL.exe / dist\UNINSTALL.exe（装完在 设置→应用 里可见）
 setlocal
 cd /d "%~dp0"
@@ -27,7 +28,7 @@ rmdir /s /q dist 2>nul
   --input ..\..\target --main-jar starstack.jar ^
   --main-class org.springframework.boot.loader.launch.JarLauncher ^
   --icon ..\..\icon.ico --dest dist ^
-  --java-options "-DSTARSTACK_DATA_DIR=%LOCALAPPDATA%\StarStack\data" ^
+  --java-options "-Dstarstack.desktop=true" ^
   --java-options "-Dfile.encoding=UTF-8"
 if errorlevel 1 ( echo [错误] jpackage 失败 & pause & exit /b 1 )
 

@@ -9,8 +9,10 @@
 //      unlocked;
 //   3. the delayed rmdir removes UNINSTALL.exe and the folder itself.
 //
-// 图形界面版：WinForms 窗口（确认页 + 进度 + 日志区），不用黑窗控制台。
-// 用户数据目录 %LOCALAPPDATA%\StarStack\data 默认保留（勾选可一并删除）。
+// 图形界面版：WinForms 窗口。
+//   * 两个按钮：【继续卸载】执行卸载；【我再想想】直接退出，不做任何事。
+//   * 勾选"同时删除用户数据"可以一并清掉 %LOCALAPPDATA%\StarStack\data。
+//   * 图标用客户端图标（编译时 /win32icon）。
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -52,6 +54,13 @@ class Uninstaller {
 
         try {
             if (Directory.Exists(dest)) {
+                // jpackage 的 app-image 里很多文件是只读的，先清属性再删
+                foreach (var f in Directory.GetFiles(dest, "*", SearchOption.AllDirectories)) {
+                    try { File.SetAttributes(f, FileAttributes.Normal); } catch { }
+                }
+                foreach (var d in Directory.GetDirectories(dest, "*", SearchOption.AllDirectories)) {
+                    try { File.SetAttributes(d, FileAttributes.Normal); } catch { }
+                }
                 foreach (var f in Directory.GetFiles(dest)) {
                     if (string.Equals(Path.GetFileName(f), "UNINSTALL.exe",
                             StringComparison.OrdinalIgnoreCase)) continue;
@@ -92,7 +101,7 @@ class UninstallForm : Form {
     private readonly Label title = new Label();
     private readonly TextBox logBox = new TextBox();
     private readonly Button uninstallBtn = new Button();
-    private readonly Button cancelBtn = new Button();
+    private readonly Button thinkBtn = new Button();
     private readonly CheckBox removeData = new CheckBox();
     private readonly string dest;
     private readonly string dataDir;
@@ -103,60 +112,92 @@ class UninstallForm : Form {
                 Environment.SpecialFolder.LocalApplicationData), "StarStack", "data");
 
         Text = "卸载 StarStack";
-        ClientSize = new Size(560, 400);
+        ClientSize = new Size(560, 360);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Microsoft YaHei UI", 9F);
+        Icon = LoadIcon();
+        CyberTheme.Apply(this);
+        CyberTheme.StyleForm(this);
+        this.Paint += (s, e) => CyberTheme.PaintGlow(this, e);
 
-        title.Text = "确定要卸载 StarStack 吗？";
+        title.Text = "确定要卸载 STARSTACK 吗？";
         title.AutoSize = true;
         title.Location = new Point(20, 18);
-        title.Font = new Font("Microsoft YaHei UI", 11F, FontStyle.Bold);
+        title.Font = new Font(CyberTheme.FontName, 11F, FontStyle.Bold);
+        title.ForeColor = CyberTheme.Cyan;
         Controls.Add(title);
 
         var sub = new Label();
         sub.Text = "安装目录: " + dest;
         sub.AutoSize = true;
         sub.Location = new Point(20, 50);
-        sub.ForeColor = Color.DimGray;
+        sub.ForeColor = CyberTheme.Dim;
         Controls.Add(sub);
 
         removeData.Text = "同时删除用户数据（" + dataDir + "）";
         removeData.AutoSize = true;
         removeData.Location = new Point(20, 76);
+        removeData.ForeColor = CyberTheme.Text;
+        removeData.BackColor = CyberTheme.Bg;
         removeData.Checked = false;
         Controls.Add(removeData);
 
         status.Text = "等待操作…";
         status.AutoSize = true;
         status.Location = new Point(20, 104);
+        status.ForeColor = CyberTheme.Magenta;
         Controls.Add(status);
 
         logBox.Multiline = true;
         logBox.ReadOnly = true;
         logBox.ScrollBars = ScrollBars.Vertical;
         logBox.Location = new Point(20, 128);
-        logBox.Size = new Size(510, 200);
+        logBox.Size = new Size(510, 160);
         logBox.Font = new Font("Consolas", 9F);
         Controls.Add(logBox);
 
-        uninstallBtn.Text = "卸载";
-        uninstallBtn.Location = new Point(20, 342);
-        uninstallBtn.Size = new Size(110, 32);
+        uninstallBtn.Text = "继续卸载";
+        uninstallBtn.Location = new Point(20, 302);
+        uninstallBtn.Size = new Size(120, 32);
+        CyberTheme.StyleButton(uninstallBtn, true);
         uninstallBtn.Click += (s, e) => StartUninstall();
+        CyberTheme.Button(uninstallBtn);
         Controls.Add(uninstallBtn);
 
-        cancelBtn.Text = "取消";
-        cancelBtn.Location = new Point(430, 342);
-        cancelBtn.Size = new Size(100, 32);
-        cancelBtn.Click += (s, e) => { Application.Exit(); };
-        Controls.Add(cancelBtn);
+        thinkBtn.Text = "我再想想";
+        thinkBtn.Location = new Point(410, 302);
+        thinkBtn.Size = new Size(120, 32);
+        CyberTheme.StyleButton(thinkBtn, false);
+        thinkBtn.Click += (s, e) => Application.Exit();
+        CyberTheme.Button(thinkBtn);
+        Controls.Add(thinkBtn);
 
-        Log("准备就绪。点击【卸载】开始。");
+                // 提到最前，避免被其它控件盖住
+        title.BringToFront();
+        status.BringToFront();
+        uninstallBtn.BringToFront();
+        thinkBtn.BringToFront();
+
+        Log("准备就绪。点击【继续卸载】执行卸载，点击【我再想想】直接退出。");
+    }
+
+    private Icon LoadIcon() {
+        // 注意：不要用 Icon.ExtractAssociatedIcon —— 安装包本身 100MB+，
+        // 从 exe 里取图标资源会卡住不返回。直接读同目录的 icon.ico。
+        try {
+            string ico = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icon.ico");
+            if (File.Exists(ico)) return new Icon(ico);
+        } catch { }
+        return null;
     }
 
     private void Log(string msg) {
+        try {
+            File.AppendAllText(Path.Combine(Path.GetTempPath(), "starstack-uninstall.log"),
+                DateTime.Now.ToString("HH:mm:ss") + " " + msg + Environment.NewLine);
+        } catch { }
         if (InvokeRequired) { BeginInvoke(new Action(() => Log(msg))); return; }
         logBox.AppendText(msg + Environment.NewLine);
         logBox.SelectionStart = logBox.TextLength;
@@ -171,7 +212,7 @@ class UninstallForm : Form {
 
     private void StartUninstall() {
         uninstallBtn.Enabled = false;
-        cancelBtn.Enabled = false;
+        thinkBtn.Enabled = false;
         removeData.Enabled = false;
         title.Text = "正在卸载…";
         Log("");
@@ -209,19 +250,22 @@ class UninstallForm : Form {
             }
 
             uninstallBtn.Enabled = false;
-            cancelBtn.Text = "关闭";
-            cancelBtn.Enabled = true;
+            uninstallBtn.Visible = false;
+            thinkBtn.Text = "关闭";
+            thinkBtn.Enabled = true;
         } catch (Exception ex) {
             SetStatus("卸载过程中出错");
             Log("错误: " + ex.Message);
             uninstallBtn.Enabled = true;
-            cancelBtn.Enabled = true;
+            thinkBtn.Enabled = true;
         }
     }
 
     private void RemoveDataDir() {
         try {
             if (Directory.Exists(dataDir)) {
+                foreach (var f in Directory.GetFiles(dataDir, "*", SearchOption.AllDirectories))
+                    try { File.SetAttributes(f, FileAttributes.Normal); } catch { }
                 Directory.Delete(dataDir, true);
                 Log("      用户数据已删除: " + dataDir);
             }
