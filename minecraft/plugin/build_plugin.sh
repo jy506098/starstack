@@ -28,9 +28,9 @@ rm -rf build
 mkdir -p build
 "$JAVA26/javac.exe" --release 21 --add-modules ALL-MODULE-PATH -encoding UTF-8 \
     -cp "$CP" -d build \
-    StarStack.java SkinsRestorerBridge.java LittleSkin.java Worlds.java AiJudge.java FakePlayerNPC.java SkinHttpServer.java
+    StarStack.java SkinsRestorerBridge.java LittleSkin.java Worlds.java WorldRules.java MenuKit.java AiJudge.java FakePlayerNPC.java SkinHttpServer.java
 
-cp -f build/StarStack*.class build/Worlds*.class build/LittleSkin*.class \
+cp -f build/StarStack*.class build/Worlds*.class build/WorldRules*.class build/MenuKit*.class build/LittleSkin*.class \
       build/AiJudge*.class build/SkinsRestorerBridge*.class build/FakePlayerNPC*.class \
       build/SkinHttpServer*.class \
       jar-rebuild/classes/

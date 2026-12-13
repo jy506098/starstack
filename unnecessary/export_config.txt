@@ -1,0 +1,124 @@
+Name:starstack
+Version:1.0.0
+
+# 当版本设置中选择了 “使用版本文件夹中的 Java” 时，是否打包版本文件夹中的 Java。
+IncludeJava:True
+
+# 是否打包正式版 PCL，以便没有启动器的玩家安装整合包。
+IncludeLauncher:True
+
+# 是否打包 PCL 个性化内容，例如功能隐藏设置、主页、背景音乐和图片等。
+IncludeLauncherCustom:True
+
+# 是否将 Mod、资源包、光影包的文件直接放入整合包中，这样在导入时就无需联网下载它们。
+# 建议仅在无法稳定连接 CurseForge 或 Modrinth 时才考虑启用。
+# 二次分发可能违反使用协议，请尽量不要公开发布包含资源文件的整合包！
+DontCheckHostedAssets:True
+
+# 若资源未在 Modrinth 上托管，则将其原始文件直接放入整合包中。
+# 如果你想将整合包上传到 Modrinth，这能帮助你分辨哪些文件未在 Modrinth 上托管。
+# 此选项与 DontCheckHostedAssets 冲突。
+ModrinthUploadMode:False
+
+# 导出的文件的存放位置。
+# 若设置了此项，在导出时会直接将文件放到此路径，不会弹窗要求选择。
+# 若 IncludeLauncher 为 True，应以 .zip 结尾；若为 False，应以 .mrpack 结尾。
+PackPath:
+
+==============================================================
+
+# 修改下方的规则以控制需要导出的内容。
+# 以 ! 开头以反选。可以使用 *、?、[] 通配符。靠后的行覆盖靠前的。
+
+# 游戏本体设置
+options.txt
+configureddefaults/
+
+# Mod
+mods/
+!mods/*.disabled
+!mods/*.old
+!mods/.connector/
+coremods/
+lib/
+
+# Mod 设置
+config/
+!config/jei/world/
+!config/worldedit/
+config/worldedit/worldedit.properties
+!config/spark/
+config/spark/config.json
+defaultconfigs/
+journeymap/config/
+journeymap/server/
+TrashSlotSaveState.json
+customfov.txt
+gg.essential.mod/
+essential/
+!essential/*/
+!essential/*.jar*
+!essential/screenshot-checksum-caches.json
+!essential/microsoft_accounts.json
+paragliderSettings.nbt
+local/client_config.json
+local/ftbl.json
+local/client/sidebar_buttons.json
+local/client/ftbutilities.cfg
+local/client/ftblib.cfg
+local/client/xencraft.cfg
+liteloader.properties
+default_reference.xml
+CustomSkinLoader/CustomSkinLoader.json
+!config/tacz/custom
+
+# Bloop-1.8.0-Alpha-3.zip
+shaderpacks/Bloop-1.8.0-Alpha-3.zip
+
+# DERCODE [2.2].zip
+shaderpacks/DERCODE [[]2.2[]].zip
+
+# Karma Shader.zip
+shaderpacks/Karma Shader.zip
+
+# LumaVox_26.2.zip
+shaderpacks/LumaVox_26.2.zip
+
+# Lumina_Event_Horizon_v1.3.9.zip
+shaderpacks/Lumina_Event_Horizon_v1.3.9.zip
+
+# MakeUp-UltraFast-9.5g.zip
+shaderpacks/MakeUp-UltraFast-9.5g.zip
+
+# miniature-shader-2.19.zip
+shaderpacks/miniature-shader-2.19.zip
+
+# PotatoShaders_v1.0d.zip
+shaderpacks/PotatoShaders_v1.0d.zip
+
+# Pyvtron V1.3.2.zip
+shaderpacks/Pyvtron V1.3.2.zip
+
+# Reverie v1.0.zip
+shaderpacks/Reverie v1.0.zip
+
+# ReVespera VXPT Alpha v5 (Chocapic13 shader edit).zip
+shaderpacks/ReVespera VXPT Alpha v5 (Chocapic13 shader edit).zip
+
+# Vanilla Remake Shader.zip
+shaderpacks/Vanilla Remake Shader.zip
+
+# wisp_1.0.2a.zip
+shaderpacks/wisp_1.0.2a.zip
+
+# 排除的文件
+!*.log
+!*.dat_old
+!*.BakaCoreInfo
+!hmclversion.cfg
+!log4j2.xml
+
+==============================================================
+
+# 如果想将额外的文件自动放到压缩包根目录中，可以将它们的路径写在下方。
+# 必须是完整路径。每行中，若以 \ 结尾则代表是文件夹，不以 \ 结尾则代表是文件。

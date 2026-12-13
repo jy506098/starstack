@@ -116,6 +116,8 @@ public class StarStack extends JavaPlugin implements Listener {
     private AiJudge aiJudge;
     private LittleSkin littleSkin;
     private Worlds worlds;
+    private WorldRules worldRules;
+    private MenuKit menuKit;
 
     public AuthMe getAuthMe() { return authMe; }
     public Claims getClaims() { return claims; }
@@ -165,6 +167,10 @@ public class StarStack extends JavaPlugin implements Listener {
         littleSkin.register();
         this.worlds = new Worlds(this);
         worlds.register();
+        this.worldRules = new WorldRules(this);
+        worldRules.register();
+        this.menuKit = new MenuKit(this, worldRules);
+        menuKit.register();
 
         // Auth-timeout kick: every 1 s, scan players that joined but never authed
         // and boot them after AUTH_TIMEOUT_MS. AuthMe blocks them from doing
@@ -912,6 +918,16 @@ public class StarStack extends JavaPlugin implements Listener {
                 p.sendMessage("§b✈ 返回主城");
                 return true;
             }
+            sender.sendMessage("Only players!");
+            return true;
+        }
+        if (cmd.equalsIgnoreCase("menu") || cmd.equalsIgnoreCase("菜单")) {
+            if (sender instanceof Player p) { menuKit.openMenu(p); return true; }
+            sender.sendMessage("Only players!");
+            return true;
+        }
+        if (cmd.equalsIgnoreCase("res") || cmd.equalsIgnoreCase("领地")) {
+            if (sender instanceof Player p) { menuKit.handleRes(p, args); return true; }
             sender.sendMessage("Only players!");
             return true;
         }

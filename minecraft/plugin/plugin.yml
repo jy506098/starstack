@@ -3,6 +3,12 @@ version: 4.0
 main: StarStack
 api-version: '1.21'
 commands:
+    menu:
+        description: Open the StarStack menu
+        usage: /menu
+    res:
+        description: Claim land (select two points)
+        usage: /res [x y z]
     hub:
         description: Return to main hub
         usage: /hub
