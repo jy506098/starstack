@@ -41,8 +41,9 @@ public final class UiTheme {
     public static final Color MUTED = new Color(0x94a3b8);    // --text-muted
     public static final Color BORDER = new Color(102, 252, 241, 77);   // rgba(102,252,241,.3)
 
-    /** --font-mono */
-    public static final String MONO = "Consolas";
+    /** --font-mono。Consolas 没有中文字形，中文会变成豆腐块，
+     *  所以中文一律用雅黑（等价于 CSS 里 PingFang SC / Microsoft YaHei 的回退）。 */
+    public static final String MONO = "Microsoft YaHei UI";
     /** --font-sans 的最后一段（PingFang SC / Microsoft YaHei） */
     public static final String SANS = "Microsoft YaHei UI";
 
@@ -131,10 +132,26 @@ public final class UiTheme {
         return l;
     }
 
-    /** .hero h1：2.5rem 等宽大写 + 青色辉光。 */
+    /** .hero h1：2.5rem 大写 + 青色辉光（对应 CSS 的 text-shadow 三层）。 */
     public static JLabel heroTitle(String text) {
-        JLabel l = new JLabel(text);
-        l.setFont(mono(Font.BOLD, 40));
+        JLabel l = new JLabel(text) {
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g2.setFont(getFont());
+                int w = getWidth(), h = getHeight();
+                for (int[] r : new int[][]{{40, 12}, {20, 8}, {10, 4}}) {
+                    g2.setColor(new Color(102, 252, 241, 60));
+                    g2.drawString(getText(), 0, h - 6);
+                    g2.drawString(getText(), 0, h - 6);
+                }
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        l.setFont(sans(Font.BOLD, 40));
         l.setForeground(CYAN_BRIGHT);
         return l;
     }

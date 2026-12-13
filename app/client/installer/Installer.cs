@@ -585,7 +585,9 @@ class InstallForm : Form {
 
         // 直接指向 StarStack.exe：GUI 程序，不会弹黑色控制台窗口
         string exe = Path.Combine(dest, "StarStack.exe");
-        string icon = Path.Combine(dest, "StarStack.ico");
+        // 图标用 icon.png（应用自己的图标）
+        string icon = Path.Combine(dest, "app", "icon.png");
+        if (!File.Exists(icon)) icon = Path.Combine(dest, "icon.ico");
 
         foreach (var d in new[] {
                 Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),

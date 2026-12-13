@@ -70,12 +70,12 @@ public final class DesktopClient {
     private JLabel navVip;
 
     // 首页
-    private JTextArea homeLatest;
+    private JPanel homeLatest;
     private JLabel homeUserLine;
     private JLabel homeMc;
 
     // 留言板
-    private JTextArea boardArea;
+    private JPanel boardArea;
     private JTextField postField;
 
     // 其它页
@@ -147,9 +147,31 @@ public final class DesktopClient {
         bg.setOpaque(false);
         bg.add(root, BorderLayout.CENTER);
         frame.setContentPane(bg);
+        applyIcon();
         frame.setVisible(true);
 
+        // 后端要二十多秒才起来，先试一次，之后定时刷新
         refreshAll();
+        javax.swing.Timer timer = new javax.swing.Timer(15000, e -> refreshAll());
+        timer.setRepeats(true);
+        timer.start();
+    }
+
+    /** 窗口图标：安装目录里的 icon.png（jpackage 会带上）。 */
+    private void applyIcon() {
+        try {
+            for (String p : new String[]{"icon.png", "../icon.png", "../../icon.png"}) {
+                java.io.File f = new java.io.File(p);
+                if (!f.isFile()) continue;
+                javax.swing.ImageIcon icon = new javax.swing.ImageIcon(f.getAbsolutePath());
+                if (icon.getIconWidth() > 0) {
+                    frame.setIconImage(icon.getImage());
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
+            // 图标不是必须的
+        }
     }
 
     // ---------------------------------------------------------------- 导航栏
@@ -240,8 +262,8 @@ public final class DesktopClient {
         wrap.setLayout(new BoxLayout(wrap, BoxLayout.Y_AXIS));
         wrap.setBorder(BorderFactory.createEmptyBorder(
                 UiTheme.HERO_PAD_V, UiTheme.HERO_PAD_H, 32, UiTheme.HERO_PAD_H));
-        wrap.setMaximumSize(new Dimension(UiTheme.CONTAINER_MAX, Integer.MAX_VALUE));
         wrap.setAlignmentX(Component.LEFT_ALIGNMENT);
+        wrap.setMaximumSize(new Dimension(UiTheme.CONTAINER_MAX, Integer.MAX_VALUE));
 
         JLabel hero = UiTheme.heroTitle("欢迎来到星栈");
         hero.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -284,52 +306,52 @@ public final class DesktopClient {
         wrap.add(latest);
         wrap.add(Box.createVerticalStrut(12));
 
-        homeLatest = new JTextArea();
-        homeLatest.setEditable(false);
-        homeLatest.setLineWrap(true);
+        homeLatest = new JPanel();
         homeLatest.setBackground(UiTheme.BG1);
-        homeLatest.setForeground(UiTheme.TEXT);
-        homeLatest.setFont(UiTheme.sans(java.awt.Font.PLAIN, 14));
-        homeLatest.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
-        JScrollPane sp = new JScrollPane(homeLatest);
-        sp.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER));
-        sp.getViewport().setBackground(UiTheme.BG1);
-        sp.setMaximumSize(new Dimension(UiTheme.CONTAINER_MAX, 260));
-        sp.setAlignmentX(Component.LEFT_ALIGNMENT);
-        wrap.add(sp);
+        homeLatest.setOpaque(false);
+        homeLatest.setLayout(new BoxLayout(homeLatest, BoxLayout.Y_AXIS));
+        homeLatest.setAlignmentX(Component.LEFT_ALIGNMENT);
+        homeLatest.setMaximumSize(new Dimension(UiTheme.CONTAINER_MAX, 400));
+        wrap.add(homeLatest);
 
-        JPanel center = new JPanel(new java.awt.GridBagLayout());
-        center.setBackground(UiTheme.BG1);
-        center.setOpaque(false);
+        p.add(centered(wrap), BorderLayout.NORTH);
+        return p;
+    }
+
+    /** 把内容放进 1100px 的容器里居中（对应网页的 .container）。 */
+    private JPanel centered(JPanel inner) {
+        JPanel holder = new JPanel(new java.awt.GridBagLayout());
+        holder.setBackground(UiTheme.BG1);
+        holder.setOpaque(false);
         java.awt.GridBagConstraints gbc = new java.awt.GridBagConstraints();
         gbc.gridx = 0;
         gbc.gridy = 0;
-        gbc.weightx = 1;
+        gbc.weightx = 0;
         gbc.fill = java.awt.GridBagConstraints.HORIZONTAL;
-        center.add(wrap, gbc);
-
-        p.add(center, BorderLayout.NORTH);
-        return p;
+        gbc.anchor = java.awt.GridBagConstraints.NORTH;
+        holder.add(inner, gbc);
+        return holder;
     }
 
     private JPanel buildBoardPage() {
         JPanel p = page();
         JPanel wrap = new JPanel(new BorderLayout(0, 12));
         wrap.setBackground(UiTheme.BG1);
-        wrap.setBorder(BorderFactory.createEmptyBorder(22, 40, 22, 40));
+        wrap.setBorder(BorderFactory.createEmptyBorder(32, 24, 32, 24));
+        wrap.setPreferredSize(new Dimension(UiTheme.CONTAINER_MAX, 640));
+        wrap.setMaximumSize(new Dimension(UiTheme.CONTAINER_MAX, Integer.MAX_VALUE));
 
-        wrap.add(sectionTitle("💬 留言板"), BorderLayout.NORTH);
+        JLabel title = UiTheme.sectionTitle("💬 留言板");
+        wrap.add(title, BorderLayout.NORTH);
 
-        boardArea = new JTextArea();
-        boardArea.setEditable(false);
-        boardArea.setLineWrap(true);
-        boardArea.setBackground(UiTheme.BG2);
-        boardArea.setForeground(UiTheme.TEXT);
-        boardArea.setFont(UiTheme.sans(java.awt.Font.PLAIN, 13));
-        boardArea.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        boardArea = new JPanel();
+        boardArea.setBackground(UiTheme.BG1);
+        boardArea.setOpaque(false);
+        boardArea.setLayout(new BoxLayout(boardArea, BoxLayout.Y_AXIS));
+
         JScrollPane sp = new JScrollPane(boardArea);
         sp.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER));
-        sp.getViewport().setBackground(UiTheme.BG2);
+        sp.getViewport().setBackground(UiTheme.BG1);
         wrap.add(sp, BorderLayout.CENTER);
 
         JPanel bottom = new JPanel(new BorderLayout(8, 0));
@@ -337,14 +359,13 @@ public final class DesktopClient {
         postField = new JTextField();
         UiTheme.apply(postField);
         postField.addActionListener(e -> doPost());
-        JButton send = new JButton("发表留言");
-        UiTheme.styleButton(send, true);
+        JButton send = NeonComponents.cutButton("发表留言", UiTheme.BTN_CUT, UiTheme.MAGENTA);
         send.addActionListener(e -> doPost());
         bottom.add(postField, BorderLayout.CENTER);
         bottom.add(send, BorderLayout.EAST);
         wrap.add(bottom, BorderLayout.SOUTH);
 
-        p.add(wrap, BorderLayout.CENTER);
+        p.add(centered(wrap), BorderLayout.CENTER);
         return p;
     }
 
@@ -491,24 +512,55 @@ public final class DesktopClient {
         }
     }
 
-    private void refreshPosts(JTextArea target) {
+    private void refreshPosts(JPanel target) {
         try {
             JsonNode posts = getJson("/api/desktop/posts");
-            StringBuilder sb = new StringBuilder();
+            final List<JComponent> cards = new ArrayList<>();
             for (JsonNode p : posts.path("posts")) {
-                sb.append("【").append(p.path("name").asText("")).append("】 ")
-                        .append(p.path("msg").asText(""))
-                        .append("    ").append(p.path("createdAt").asText("")).append('\n');
-                sb.append("─".repeat(Math.max(24, Math.min(100, p.path("msg").asText("").length() + 14)))).append('\n');
+                cards.add(messageCard(p.path("name").asText(""),
+                        p.path("msg").asText(""),
+                        p.path("createdAt").asText("")));
             }
-            final String text = sb.toString();
+            if (cards.isEmpty()) {
+                cards.add(UiTheme.perk("还没有留言，来发第一条吧"));
+            }
             SwingUtilities.invokeLater(() -> {
-                target.setText(text);
-                target.setCaretPosition(0);
+                target.removeAll();
+                for (JComponent c : cards) {
+                    c.setAlignmentX(Component.LEFT_ALIGNMENT);
+                    target.add(c);
+                    target.add(Box.createVerticalStrut(UiTheme.ITEM_GAP));
+                }
+                target.revalidate();
+                target.repaint();
             });
         } catch (Exception e) {
-            SwingUtilities.invokeLater(() -> target.setText("（读取留言失败：" + e.getMessage() + "）"));
+            SwingUtilities.invokeLater(() -> {
+                target.removeAll();
+                JLabel tip = UiTheme.perk("（读取留言失败：" + e.getMessage() + "）");
+                tip.setAlignmentX(Component.LEFT_ALIGNMENT);
+                target.add(tip);
+                target.revalidate();
+                target.repaint();
+            });
         }
+    }
+
+    /** .message-item：作者 + 时间 + 正文。 */
+    private JPanel messageCard(String name, String msg, String time) {
+        JPanel card = NeonComponents.messageCard(UiTheme.ITEM_CUT);
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(UiTheme.BG2);
+        header.setOpaque(false);
+        header.add(UiTheme.author(name), BorderLayout.WEST);
+        header.add(UiTheme.time(time), BorderLayout.EAST);
+        card.add(header, BorderLayout.NORTH);
+
+        JLabel body = new JLabel(msg);
+        body.setFont(UiTheme.sans(java.awt.Font.PLAIN, 14));
+        body.setForeground(UiTheme.TEXT);
+        card.add(body, BorderLayout.CENTER);
+        return card;
     }
 
     private void refreshMc() {
