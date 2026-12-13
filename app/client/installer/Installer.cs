@@ -639,9 +639,6 @@ class InstallForm : Form {
     /// 比如索引器或刚被杀掉的进程），这时同名目录会报 UnauthorizedAccessException，
     /// 稍等一会就恢复，所以重试几次。
     /// </summary>
-    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
-    static extern bool CreateDirectoryW(string path, IntPtr securityAttributes);
-
     /// <summary>
     /// 建目录。
     ///
@@ -652,11 +649,10 @@ class InstallForm : Form {
     static void EnsureDirectory(string path) {
         for (int i = 0; i < 30; i++) {
             try {
-                if (Directory.Exists(path)) return;
-                if (CreateDirectoryW(path, IntPtr.Zero)) return;
-                if (Directory.Exists(path)) return;
-                throw new IOException("CreateDirectory failed: " + path + " (win32="
-                    + System.Runtime.InteropServices.Marshal.GetLastWin32Error() + ")");
+                // Directory.CreateDirectory 会把缺失的父目录一起建出来
+                Directory.CreateDirectory(path);
+                if (!Directory.Exists(path)) throw new IOException("目录创建失败: " + path);
+                return;
             } catch (Exception ex) {
                 try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "starstack-install.log"),
                     DateTime.Now.ToString("HH:mm:ss") + " 建目录失败(" + (i + 1) + "): " + ex.Message + Environment.NewLine); } catch { }
