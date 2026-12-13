@@ -22,28 +22,47 @@ public final class DesktopApp {
     private DesktopApp() {
     }
 
+    /** 写一行诊断日志到 %TEMP%\desktrace.log（排查界面没出来的问题）。 */
+    static void trace(String msg) {
+        try {
+            java.nio.file.Files.writeString(
+                    java.nio.file.Paths.get(System.getProperty("java.io.tmpdir"), "desktrace.log"),
+                    java.time.LocalTime.now() + " " + msg + System.lineSeparator(),
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        } catch (Exception ignored) {
+            // 日志失败不影响主流程
+        }
+    }
+
     public static void main(String[] args) {
+        trace("main enter, headless=" + java.awt.GraphicsEnvironment.isHeadless());
         final Path dataDir = resolveDataDir();
 
-        // 先把界面画出来（EDT），后端在后台线程启动
+        // 界面在 EDT 上画
         SwingUtilities.invokeLater(() -> {
             try {
                 UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
             } catch (Exception ignored) {
-                // 用默认外观即可
+                // 用默认外观
             }
-            new DesktopClient().show();
+            try {
+                trace("EDT: building client");
+                new DesktopClient().show();
+                trace("EDT: client shown");
+            } catch (Throwable t) {
+                trace("EDT EXCEPTION: " + t);
+                System.err.println("[StarStack] 界面启动失败: " + t);
+            }
         });
 
-        final Thread backend = new Thread(() -> {
-            try {
-                com.starstack.StarStackApplication.startServer(dataDir);
-            } catch (Throwable t) {
-                System.err.println("[StarStack] 后端启动失败: " + t);
-            }
-        }, "starstack-backend");
-        // 不用守护线程：即使界面起不来（比如没有桌面环境），后端也要继续跑着
-        backend.start();
+        // 后端跑在主线程上（阻塞）。这样即使界面起不来，进程也不会退出——
+        // 主线程本身就是非守护线程，JVM 会一直活着。
+        try {
+            com.starstack.StarStackApplication.startServer(dataDir);
+        } catch (Throwable t) {
+            System.err.println("[StarStack] 后端启动失败: " + t);
+            System.exit(1);
+        }
     }
 
     private static Path resolveDataDir() {
