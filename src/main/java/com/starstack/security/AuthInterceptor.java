@@ -33,6 +33,13 @@ public class AuthInterceptor implements HandlerInterceptor {
         HttpSession session = req.getSession(false);
         String u = session == null ? null : (String) session.getAttribute("username");
         if (u == null) {
+            // API 请求返回 401 JSON（桌面端是 JSON 客户端，重定向没法用）
+            if (path.startsWith("/api/")) {
+                res.setStatus(401);
+                res.setContentType("application/json;charset=UTF-8");
+                res.getWriter().write("{\"ok\":false,\"message\":\"请先登录\"}");
+                return false;
+            }
             String next = req.getRequestURI();
             res.sendRedirect(req.getContextPath() + "/login?next=" + java.net.URLEncoder.encode(next, "UTF-8"));
             return false;
@@ -52,6 +59,8 @@ public class AuthInterceptor implements HandlerInterceptor {
             || path.startsWith("/static/") || path.startsWith("/css/")
             || path.startsWith("/js/") || path.startsWith("/images/")
             || path.startsWith("/avatars/") || path.startsWith("/api/vip_status")
+            || path.equals("/api/desktop/login") || path.equals("/api/desktop/register")
+            || path.equals("/api/desktop/mc") || path.equals("/api/desktop/posts")
             || path.startsWith("/public/")
             || path.equals("/favicon.ico") || path.equals("/favicon.png")) return true;
         return false;

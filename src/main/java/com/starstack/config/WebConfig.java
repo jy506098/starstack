@@ -49,6 +49,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/", "/index",
                         "/css/**", "/js/**", "/images/**", "/avatars/**", "/webp/**",
                         "/public/**",
+                        "/api/desktop/login", "/api/desktop/register", "/api/desktop/mc", "/api/desktop/posts",
                         "/favicon.png", "/favicon.ico",
                         "/error"
                 );
