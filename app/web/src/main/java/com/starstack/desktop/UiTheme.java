@@ -9,12 +9,16 @@ import javax.swing.JScrollPane;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.awt.image.ConvolveOp;
+import java.awt.image.Kernel;
 
 /**
  * 桌面客户端的配色与尺寸。
@@ -29,7 +33,7 @@ public final class UiTheme {
     public static final Color BG1 = new Color(0x0a0e27);      // --bg-1 主背景
     public static final Color BG2 = new Color(0x0f1535);      // --bg-2 次背景
     public static final Color SURFACE = new Color(15, 21, 53, 128);   // --surface rgba(15,21,53,.7)
-    public static final Color ITEM_BG = new Color(15, 21, 53, 128);  // .message-item 的背景
+    public static final Color ITEM_BG = new Color(15, 21, 53, 128);   // .message-item 的背景
     public static final Color CYAN = new Color(0x66fcf1);     // --cyan
     public static final Color CYAN_BRIGHT = new Color(0x00ffff);
     public static final Color CYAN_DIM = new Color(0x0891b2);
@@ -41,8 +45,13 @@ public final class UiTheme {
     public static final Color MUTED = new Color(0x94a3b8);    // --text-muted
     public static final Color BORDER = new Color(102, 252, 241, 77);   // rgba(102,252,241,.3)
 
-    /** --font-mono。Consolas 没有中文字形，中文会变成豆腐块，
-     *  所以中文一律用雅黑（等价于 CSS 里 PingFang SC / Microsoft YaHei 的回退）。 */
+    /**
+     * --font-mono。
+     *
+     * <p>注意：CSS 里等宽字体是 Consolas，但 Consolas 没有中文字形，
+     * 中文会显示成豆腐块。网页有浏览器做字体回退，Swing 没有，
+     * 所以这里统一用雅黑（等价于 CSS 里 PingFang SC / Microsoft YaHei 的回退）。
+     */
     public static final String MONO = "Microsoft YaHei UI";
     /** --font-sans 的最后一段（PingFang SC / Microsoft YaHei） */
     public static final String SANS = "Microsoft YaHei UI";
@@ -70,6 +79,13 @@ public final class UiTheme {
     /** 无衬线字体（CSS var(--font-sans)）。 */
     public static Font sans(int style, int size) {
         return new Font(SANS, style, size);
+    }
+
+    /** 霓虹描边 + 玻璃拟态的卡片边框。 */
+    public static javax.swing.border.Border card() {
+        return BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER),
+                BorderFactory.createEmptyBorder(14, 16, 14, 16));
     }
 
     public static void apply(JComponent c) {
@@ -118,9 +134,7 @@ public final class UiTheme {
 
     /** .nav-brand：等宽 1.1rem 大写 + 字间距 .1em + 青色辉光。 */
     public static JLabel brand(String text) {
-        JLabel l = new JLabel(text);
-        l.setFont(mono(Font.BOLD, 18));
-        l.setForeground(CYAN);
+        JLabel l = glowLabel(text, mono(Font.BOLD, 18), CYAN, 6);
         return l;
     }
 
@@ -132,28 +146,9 @@ public final class UiTheme {
         return l;
     }
 
-    /** .hero h1：2.5rem 大写 + 青色辉光（对应 CSS 的 text-shadow 三层）。 */
+    /** .hero h1：2.5rem 大写 + 三层青色辉光（CSS 的 text-shadow）。 */
     public static JLabel heroTitle(String text) {
-        JLabel l = new JLabel(text) {
-            @Override
-            protected void paintComponent(java.awt.Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
-                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g2.setFont(getFont());
-                int w = getWidth(), h = getHeight();
-                for (int[] r : new int[][]{{40, 12}, {20, 8}, {10, 4}}) {
-                    g2.setColor(new Color(102, 252, 241, 60));
-                    g2.drawString(getText(), 0, h - 6);
-                    g2.drawString(getText(), 0, h - 6);
-                }
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        l.setFont(sans(Font.BOLD, 40));
-        l.setForeground(CYAN_BRIGHT);
-        return l;
+        return glowLabel(text, sans(Font.BOLD, 40), CYAN_BRIGHT, 16);
     }
 
     /** .hero p：1.05rem 次要色。 */
@@ -222,5 +217,74 @@ public final class UiTheme {
         g2.setColor(new Color(102, 252, 241, 6));
         for (int y = 0; y < h; y += 3) g2.drawLine(0, y, w, y);
         g2.dispose();
+    }
+
+    /** .navbar::after：透明 → 青 → 品红 → 青 → 透明 的渐变线。 */
+    public static void paintNavLine(Graphics g, int w, int h) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setPaint(new GradientPaint(0, 0, new Color(102, 252, 241, 0), w / 5f, 0, CYAN, true));
+        g2.fillRect(0, 0, w / 2, h);
+        g2.setPaint(new GradientPaint(w / 2f, 0, MAGENTA, w, 0, new Color(247, 37, 133, 0), true));
+        g2.fillRect(w / 2, 0, w / 2, h);
+        // 中间一段青→品红过渡
+        g2.setPaint(new GradientPaint(w / 3f, 0, CYAN, w * 2f / 3f, 0, MAGENTA));
+        g2.fillRect(w / 3, 0, w / 3, h);
+        g2.dispose();
+    }
+
+    // ---------- 文字辉光（对应 CSS text-shadow） ----------
+
+    /** 带辉光的标签：文字先模糊一层垫在下面，再画清晰的字。 */
+    private static JLabel glowLabel(String text, Font font, Color color, int radius) {
+        JLabel l = new JLabel(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                BufferedImage glow = blurred(text, getFont(), color, radius);
+                if (glow != null) {
+                    g.drawImage(glow, -radius * 2, -radius * 2, null);
+                }
+                super.paintComponent(g);
+            }
+        };
+        l.setFont(font);
+        l.setForeground(color);
+        return l;
+    }
+
+    /** 把文字画到离屏图上再高斯模糊 —— 就是 CSS text-shadow 的效果。 */
+    private static BufferedImage blurred(String text, Font font, Color color, int radius) {
+        try {
+            BufferedImage probe = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D pg = probe.createGraphics();
+            FontMetrics fm = pg.getFontMetrics(font);
+            int tw = fm.stringWidth(text);
+            int th = fm.getHeight();
+            pg.dispose();
+
+            int pad = radius * 2;
+            BufferedImage src = new BufferedImage(tw + pad * 2, th + pad * 2, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D sg = src.createGraphics();
+            sg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            sg.setFont(font);
+            sg.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 200));
+            sg.drawString(text, pad, pad + fm.getAscent());
+            sg.dispose();
+
+            float[] k = new float[radius * 2 + 1];
+            float sigma = radius / 2f;
+            float sum = 0;
+            for (int i = -radius; i <= radius; i++) {
+                float v = (float) Math.exp(-(i * i) / (2 * sigma * sigma));
+                k[i + radius] = v;
+                sum += v;
+            }
+            for (int i = 0; i < k.length; i++) k[i] /= sum;
+
+            ConvolveOp h = new ConvolveOp(new Kernel(k.length, 1, k), ConvolveOp.EDGE_NO_OP, null);
+            ConvolveOp v = new ConvolveOp(new Kernel(1, k.length, k), ConvolveOp.EDGE_NO_OP, null);
+            return v.filter(h.filter(src, null), null);
+        } catch (Throwable t) {
+            return null;
+        }
     }
 }

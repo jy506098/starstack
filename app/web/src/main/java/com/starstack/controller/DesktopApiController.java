@@ -302,6 +302,55 @@ public class DesktopApiController {
         return out;
     }
 
+    /** 充值套餐。 */
+    @GetMapping("/recharge")
+    public Map<String, Object> recharge(HttpSession session) {
+        final Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", true);
+        out.put("packages", CatalogData.RECHARGE_PACKAGES);
+        return out;
+    }
+
+    /** 设置：当前账号资料。 */
+    @GetMapping("/settings")
+    public Map<String, Object> settings(HttpSession session) {
+        final Map<String, Object> out = new LinkedHashMap<>();
+        final String username = (String) session.getAttribute("username");
+        out.put("ok", true);
+        out.put("loggedIn", username != null);
+        if (username != null) {
+            final User u = users.findById(username).orElse(null);
+            if (u != null) {
+                out.put("username", u.getUsername());
+                out.put("phone", u.getPhone());
+                out.put("avatar", u.getAvatar());
+                out.put("points", u.getPoints());
+            }
+        }
+        return out;
+    }
+
+    /** 影视 / 音乐：已解锁的媒体内容。 */
+    @GetMapping("/media")
+    public Map<String, Object> media(HttpSession session) {
+        final String username = (String) session.getAttribute("username");
+        final User u = username == null ? null : users.findById(username).orElse(null);
+        final List<Map<String, Object>> list = new ArrayList<>();
+        for (Map.Entry<String, Map<String, Object>> e : CatalogData.ITEM_DATA.entrySet()) {
+            final Object type = e.getValue().get("type");
+            if (!"media".equals(String.valueOf(type))) continue;
+            final Map<String, Object> item = new LinkedHashMap<>();
+            item.put("name", e.getKey());
+            item.putAll(e.getValue());
+            item.put("owned", u != null && u.hasUnlocked(e.getKey()));
+            list.add(item);
+        }
+        final Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", true);
+        out.put("items", list);
+        return out;
+    }
+
     /** VIP 套餐。 */
     @GetMapping("/vip")
     public Map<String, Object> vip(HttpSession session) {
