@@ -156,3 +156,9 @@ vb2-src/
 /viabedrock/
 /via_snap.txt
 /vl_readme.md
+
+# 图标源文件在 iocn/（icon.txt 是 9MB 的备份，不入库）
+iocn/icon.txt
+
+# 归档目录：旧版本/大文件，不入库
+unnecessary/
