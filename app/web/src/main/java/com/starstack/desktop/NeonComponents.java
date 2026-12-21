@@ -25,8 +25,43 @@ public final class NeonComponents {
     private NeonComponents() {
     }
 
-    /** .btn —— 八角切角按钮。 */
+    /** .settings-section —— 半透明面板 + 1px 描边 + 四角切 8px。 */
+    public static JPanel sectionPanel() {
+        JPanel p = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int w = getWidth(), h = getHeight(), c = 8;
+                Path2D path = new Path2D.Double();
+                path.moveTo(0, c);
+                path.lineTo(c, 0);
+                path.lineTo(w - c, 0);
+                path.lineTo(w, c);
+                path.lineTo(w, h - c);
+                path.lineTo(w - c, h);
+                path.lineTo(c, h);
+                path.lineTo(0, h - c);
+                path.closePath();
+                g2.setColor(UiTheme.SURFACE_BG);
+                g2.fill(path);
+                g2.setColor(UiTheme.BORDER);
+                g2.setStroke(new java.awt.BasicStroke(1f));
+                g2.draw(path);
+                g2.dispose();
+            }
+        };
+        p.setOpaque(false);
+        p.setBorder(javax.swing.BorderFactory.createEmptyBorder(24, 24, 24, 24));
+        return p;
+    }
+
+    /** .btn —— 八角切角按钮（描边色 / 文字色 / 填充色）。 */
     public static JButton cutButton(String text, int cut, Color color) {
+        return cutButton(text, cut, color, color, UiTheme.BG2);
+    }
+
+    public static JButton cutButton(String text, int cut, Color border, Color textColor, Color fill) {
         JButton b = new JButton(text) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -41,9 +76,9 @@ public final class NeonComponents {
                 p.lineTo(0, h);
                 p.lineTo(0, cut);
                 p.closePath();
-                g2.setColor(UiTheme.BG2);
+                g2.setColor(fill);
                 g2.fill(p);
-                g2.setColor(getForeground());
+                g2.setColor(border);
                 g2.setStroke(new java.awt.BasicStroke(1f));
                 g2.draw(p);
                 g2.dispose();
@@ -55,7 +90,7 @@ public final class NeonComponents {
         b.setBorderPainted(false);
         b.setOpaque(false);
         b.setFocusPainted(false);
-        b.setForeground(color);
+        b.setForeground(textColor);
         b.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         b.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 18, 8, 18));
         return b;

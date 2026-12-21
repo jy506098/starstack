@@ -101,6 +101,10 @@ public final class DesktopClient {
     private javax.swing.JPasswordField passField;
     private JTextField phoneField;
 
+    private String currentPage = "home";
+    private final Map<String, JButton> navLinks = new LinkedHashMap<>();
+    private JComponent homeLatestSection;
+
     private String username = "";
     private long points;
     private String vipTier = "";
@@ -261,7 +265,11 @@ public final class DesktopClient {
 
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 18, 0));
         left.setBackground(UiTheme.BG1);
-        left.add(UiTheme.brand("★ StarStack"));
+        JLabel star = new JLabel("★");
+        star.setFont(UiTheme.mono(java.awt.Font.BOLD, 20));
+        star.setForeground(UiTheme.GOLD);
+        left.add(star);
+        left.add(UiTheme.brand("STARSTACK"));
         left.add(navLink("首页", "home"));
         left.add(navLink("留言板", "board"));
         left.add(navLink("游戏", "games"));
@@ -271,14 +279,7 @@ public final class DesktopClient {
         right.setBackground(UiTheme.BG1);
         navPoints = UiTheme.perk("");
         navVip = UiTheme.perk("");
-        navUser = new JButton("登录 ▼");
-        navUser.setFont(UiTheme.mono(java.awt.Font.PLAIN, 14));
-        navUser.setContentAreaFilled(false);
-        navUser.setBorderPainted(false);
-        navUser.setFocusPainted(false);
-        navUser.setForeground(UiTheme.TEXT);
-        navUser.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
-        navUser.addActionListener(e -> showUserMenu());
+        navUser = new UserTrigger();
         right.add(navPoints);
         right.add(navVip);
         right.add(navUser);
@@ -289,27 +290,125 @@ public final class DesktopClient {
     }
 
     private JButton navLink(String text, String page) {
-        JButton b = new JButton(text);
-        b.setFont(UiTheme.mono(java.awt.Font.PLAIN, 14));
-        b.setContentAreaFilled(false);
-        b.setBorderPainted(false);
-        b.setFocusPainted(false);
-        b.setMargin(new java.awt.Insets(7, 14, 7, 14));
-        b.setForeground(UiTheme.MUTED);
-        b.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
-        b.addActionListener(e -> go(page));
-        b.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                b.setForeground(UiTheme.CYAN);
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                b.setForeground(UiTheme.MUTED);
-            }
-        });
+        NavLink b = new NavLink(text, page);
+        navLinks.put(page, b);
         return b;
+    }
+
+    /** .nav-links a —— 激活态：青色边框 + 淡青底 + 品红 "> " 前缀。 */
+    private final class NavLink extends JButton {
+        private final String page;
+        private boolean hover;
+
+        NavLink(String text, String page) {
+            super(text);
+            this.page = page;
+            setFont(UiTheme.mono(java.awt.Font.PLAIN, 14));
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setMargin(new java.awt.Insets(7, 14, 7, 14));
+            setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+            addActionListener(e -> go(page));
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hover = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hover = false;
+                    repaint();
+                }
+            });
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension d = super.getPreferredSize();
+            d.width += getFontMetrics(getFont()).stringWidth("> ");
+            return d;
+        }
+
+        @Override
+        protected void paintComponent(java.awt.Graphics g) {
+            java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+            g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,
+                    java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            boolean active = page.equals(currentPage);
+            int w = getWidth(), h = getHeight();
+            if (active) {
+                g2.setColor(new Color(102, 252, 241, 38));
+                g2.fillRect(0, 0, w, h);
+                g2.setColor(UiTheme.CYAN);
+                g2.drawRect(0, 0, w - 1, h - 1);
+            } else if (hover) {
+                g2.setColor(new Color(102, 252, 241, 26));
+                g2.fillRect(0, 0, w, h);
+                g2.setColor(UiTheme.BORDER);
+                g2.drawRect(0, 0, w - 1, h - 1);
+            }
+            g2.setFont(getFont());
+            java.awt.FontMetrics fm = g2.getFontMetrics();
+            int x = 14;
+            int y = (h + fm.getAscent() - fm.getDescent()) / 2;
+            if (active) {
+                g2.setColor(UiTheme.MAGENTA);
+                g2.drawString("> ", x, y);
+                x += fm.stringWidth("> ");
+            }
+            g2.setColor(active ? UiTheme.CYAN_BRIGHT : (hover ? UiTheme.CYAN : UiTheme.MUTED));
+            g2.drawString(getText(), x, y);
+            g2.dispose();
+        }
+    }
+
+    /** .nav-user-trigger —— 描边方框 + 32px 圆形头像 + 下拉箭头。 */
+    private final class UserTrigger extends JButton {
+        UserTrigger() {
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+            setPreferredSize(new Dimension(74, 40));
+            addActionListener(e -> showUserMenu());
+        }
+
+        @Override
+        protected void paintComponent(java.awt.Graphics g) {
+            java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+            g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
+                    java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth(), h = getHeight();
+            g2.setColor(UiTheme.BORDER);
+            g2.drawRect(0, 0, w - 1, h - 1);
+            int d = 32, cx = 4 + d / 2, cy = h / 2;
+            java.awt.FontMetrics fm;
+            if (loggedIn) {
+                g2.setColor(UiTheme.CYAN);
+                g2.drawOval(cx - d / 2, cy - d / 2, d, d);
+                g2.setFont(UiTheme.mono(java.awt.Font.BOLD, 15));
+                fm = g2.getFontMetrics();
+                String ch = username.isEmpty() ? "?" : username.substring(0, 1).toUpperCase();
+                g2.drawString(ch, cx - fm.stringWidth(ch) / 2, cy + fm.getAscent() / 2 - 2);
+            } else {
+                g2.setColor(new Color(102, 252, 241, 13));
+                g2.fillOval(cx - d / 2, cy - d / 2, d, d);
+                g2.setColor(UiTheme.BORDER);
+                g2.drawOval(cx - d / 2, cy - d / 2, d, d);
+                g2.setFont(UiTheme.emoji(18));
+                fm = g2.getFontMetrics();
+                String icon = "👤";
+                g2.setColor(UiTheme.MUTED);
+                g2.drawString(icon, cx - fm.stringWidth(icon) / 2, cy + fm.getAscent() / 2 - 2);
+            }
+            g2.setFont(UiTheme.mono(java.awt.Font.PLAIN, 12));
+            g2.setColor(UiTheme.MUTED);
+            g2.drawString("▼", w - 22, cy + 5);
+            g2.dispose();
+        }
     }
 
     /** 用户下拉菜单（和网站 nav-user-menu 一样）。 */
@@ -339,6 +438,8 @@ public final class DesktopClient {
     }
 
     private void go(String page) {
+        currentPage = page;
+        for (JButton b : navLinks.values()) b.repaint();
         cards.show(content, page);
         switch (page) {
             case "board" -> refreshPosts(boardArea);
@@ -509,15 +610,36 @@ public final class DesktopClient {
         return wrap;
     }
 
-    private JLabel sectionTitle(String text) {
-        JLabel l = UiTheme.sectionTitle(text);
-        markFill(l);
-        return l;
+    private JPanel sectionTitle(String text) {
+        return sectionTitle(text, null);
+    }
+
+    /** h2：品红的 "// " 前缀 + emoji + 标题。 */
+    private JPanel sectionTitle(String text, String emoji) {
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        row.setOpaque(false);
+        JLabel slash = new JLabel("// ");
+        slash.setFont(UiTheme.mono(java.awt.Font.BOLD, 20));
+        slash.setForeground(UiTheme.MAGENTA);
+        row.add(slash);
+        if (emoji != null && !emoji.isEmpty()) {
+            JLabel e = new JLabel(emoji + " ");
+            e.setFont(UiTheme.emoji(20));
+            e.setForeground(UiTheme.TEXT);
+            row.add(e);
+        }
+        row.add(UiTheme.sectionTitle(text));
+        markFill(row);
+        return row;
     }
 
     private JPanel listPane(String title) {
+        return listPane(title, null);
+    }
+
+    private JPanel listPane(String title, String emoji) {
         JPanel wrap = column();
-        wrap.add(sectionTitle(title));
+        wrap.add(sectionTitle(title, emoji));
         wrap.add(Box.createVerticalStrut(12));
         return wrap;
     }
@@ -531,59 +653,82 @@ public final class DesktopClient {
 
     private JScrollPane buildHomePage() {
         JPanel wrap = column();
+        // .container 的 2rem 上边距 + .hero::before 的渐变线
+        wrap.setBorder(BorderFactory.createEmptyBorder(32, UiTheme.HERO_PAD_H + 24, 40, UiTheme.HERO_PAD_H + 24));
 
-        JLabel hero = UiTheme.heroTitle("欢迎来到星栈");
-        markCenter(hero);
-        wrap.add(hero);
-        wrap.add(Box.createVerticalStrut(8));
+        JPanel topLine = UiTheme.heroTopLine();
+        markFill(topLine);
+        wrap.add(topLine);
+        wrap.add(Box.createVerticalStrut(UiTheme.HERO_PAD_V));
 
-        JLabel sub = UiTheme.heroText("StarStack一切从这里开始");
+        JPanel title = UiTheme.heroTitleBlock("欢迎来到星栈");
+        markFill(title);
+        wrap.add(title);
+        wrap.add(Box.createVerticalStrut(16));
+
+        JPanel sub = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
+        sub.setOpaque(false);
+        sub.add(UiTheme.heroText("StarStack一切从这里开始"));
+        JLabel spark = new JLabel("✨");
+        spark.setFont(UiTheme.emoji(17));
+        sub.add(spark);
         markCenter(sub);
         wrap.add(sub);
         wrap.add(Box.createVerticalStrut(16));
 
         homeAuth = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
-        homeAuth.setBackground(UiTheme.BG1);
         homeAuth.setOpaque(false);
         markCenter(homeAuth);
-        JButton login = NeonComponents.cutButton("登录", UiTheme.BTN_CUT, UiTheme.CYAN);
+        JButton login = NeonComponents.cutButton("登录", UiTheme.BTN_CUT,
+                UiTheme.CYAN, UiTheme.CYAN_BRIGHT, new Color(102, 252, 241, 38));
         login.addActionListener(e -> go("account"));
-        JButton reg = NeonComponents.cutButton("注册新账号", UiTheme.BTN_CUT, UiTheme.MAGENTA);
+        JButton reg = NeonComponents.cutButton("注册新账号", UiTheme.BTN_CUT,
+                UiTheme.GOLD, UiTheme.GOLD_BRIGHT, new Color(255, 215, 0, 36));
         reg.addActionListener(e -> go("account"));
         homeAuth.add(login);
         homeAuth.add(reg);
         wrap.add(homeAuth);
-        wrap.add(Box.createVerticalStrut(32));
+        wrap.add(Box.createVerticalStrut(UiTheme.HERO_PAD_V));
 
-        wrap.add(sectionTitle("◆ 快速开始"));
-        wrap.add(Box.createVerticalStrut(8));
-        wrap.add(perkRow("◆", "留言板", "发表想法，浏览其他用户的留言", "board"));
-        wrap.add(perkRow("◆", "商店", "用积分兑换教程、游戏、影视中心、VIP 会员", "store"));
-        wrap.add(perkRow("◆", "背包", "查看已购商品和使用效果", "inventory"));
-        wrap.add(perkRow("◆", "任务", "完成每日 / 固定任务赚积分", "tasks"));
-        wrap.add(perkRow("★", "VIP 会员", "解锁全部教程 + 影视音乐 + 9 折优惠", "vip"));
-        wrap.add(Box.createVerticalStrut(28));
+        // ── 快速开始 ──
+        JPanel quick = NeonComponents.sectionPanel();
+        quick.setLayout(new ColumnLayout(0));
+        quick.add(sectionTitle("快速开始", "🚀"));
+        quick.add(Box.createVerticalStrut(8));
+        quick.add(perkRow("💬", "留言板", "发表想法，浏览其他用户的留言", "board"));
+        quick.add(perkRow("🛒", "商店", "用积分兑换教程、游戏、影视中心、VIP 会员", "store"));
+        quick.add(perkRow("🎒", "背包", "查看已购商品和使用效果", "inventory"));
+        quick.add(perkRow("📋", "任务", "完成每日 / 固定任务赚积分", "tasks"));
+        quick.add(perkRow("👑", "VIP 会员", "解锁全部教程 + 影视音乐 + 9 折优惠", "vip"));
+        markFill(quick);
+        wrap.add(quick);
+        wrap.add(Box.createVerticalStrut(24));
 
-        wrap.add(sectionTitle("◆ 最新留言"));
-        wrap.add(Box.createVerticalStrut(12));
+        // ── 最新留言（网站是登录后才显示）──
+        JPanel latest = NeonComponents.sectionPanel();
+        latest.setLayout(new ColumnLayout(UiTheme.ITEM_GAP));
+        latest.add(sectionTitle("最新留言", "💬"));
         homeLatest = new JPanel();
-        homeLatest.setBackground(UiTheme.BG1);
         homeLatest.setOpaque(false);
         homeLatest.setLayout(new ColumnLayout(UiTheme.ITEM_GAP));
         markFill(homeLatest);
-        wrap.add(homeLatest);
+        latest.add(homeLatest);
+        markFill(latest);
+        homeLatestSection = latest;
+        wrap.add(latest);
 
         return scrollPage(wrap);
     }
 
-    /** 快速开始的一行：图标 + 可点的链接 + 说明。 */
-    private JPanel perkRow(String glyph, String link, String desc, String page) {
+    /** 快速开始的一行：emoji + 可点的链接 + 说明。 */
+    private JPanel perkRow(String emoji, String link, String desc, String page) {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        row.setBackground(UiTheme.BG1);
         row.setOpaque(false);
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
 
-        JLabel g = UiTheme.perk(glyph + " ");
+        JLabel g = new JLabel(emoji + " ");
+        g.setFont(UiTheme.emoji(16));
+        g.setForeground(UiTheme.TEXT);
         JLabel a = new JLabel(link);
         a.setFont(UiTheme.mono(java.awt.Font.PLAIN, 14));
         a.setForeground(UiTheme.CYAN);
@@ -616,78 +761,79 @@ public final class DesktopClient {
 
     private JScrollPane buildBoardPage() {
         JPanel wrap = column();
-        wrap.add(sectionTitle("◆ 留言板"));
+        wrap.add(sectionTitle("留言板", "💬"));
         wrap.add(Box.createVerticalStrut(12));
 
+        JPanel panel = NeonComponents.sectionPanel();
+        panel.setLayout(new ColumnLayout(UiTheme.ITEM_GAP));
         boardArea = new JPanel();
-        boardArea.setBackground(UiTheme.BG1);
         boardArea.setOpaque(false);
         boardArea.setLayout(new ColumnLayout(UiTheme.ITEM_GAP));
         markFill(boardArea);
-        wrap.add(boardArea);
+        panel.add(boardArea);
+        markFill(panel);
+        wrap.add(panel);
         wrap.add(Box.createVerticalStrut(16));
 
         postArea = new JTextArea(3, 40);
         postArea.setLineWrap(true);
         postArea.setWrapStyleWord(true);
         UiTheme.apply(postArea);
-        postArea.setAlignmentX(Component.LEFT_ALIGNMENT);
         postArea.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
+        markFill(postArea);
         wrap.add(postArea);
         wrap.add(Box.createVerticalStrut(8));
 
-        JButton send = NeonComponents.cutButton("发表留言", UiTheme.BTN_CUT, UiTheme.MAGENTA);
-        send.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JButton send = NeonComponents.cutButton("发表留言", UiTheme.BTN_CUT,
+                UiTheme.MAGENTA, UiTheme.MAGENTA, UiTheme.BG2);
         send.addActionListener(e -> doPost());
         wrap.add(send);
 
         return scrollPage(wrap);
     }
 
-    // ---------------------------------------------------------------- 其它页
-
     private JScrollPane buildGamesPage() {
-        gamesPane = listPane("◆ 游戏中心");
+        gamesPane = listPane("游戏中心", "🎮");
         return listPage(gamesPane);
     }
 
     private JScrollPane buildMediaPage() {
-        mediaPane = listPane("◆ 影视");
+        mediaPane = listPane("影视", "🎬");
         return listPage(mediaPane);
     }
 
     private JScrollPane buildStorePage() {
-        storePane = listPane("◆ 商店");
+        storePane = listPane("商店", "🛒");
         return listPage(storePane);
     }
 
     private JScrollPane buildInventoryPage() {
-        inventoryPane = listPane("◆ 背包");
+        inventoryPane = listPane("背包", "🎒");
         return listPage(inventoryPane);
     }
 
     private JScrollPane buildTasksPage() {
-        tasksPane = listPane("◆ 任务");
+        tasksPane = listPane("任务", "📋");
         return listPage(tasksPane);
     }
 
     private JScrollPane buildVipPage() {
-        vipPane = listPane("★ VIP 会员");
+        vipPane = listPane("VIP 会员", "👑");
         return listPage(vipPane);
     }
 
     private JScrollPane buildRechargePage() {
-        rechargePane = listPane("◆ 充值");
+        rechargePane = listPane("充值", "💰");
         return listPage(rechargePane);
     }
 
     private JScrollPane buildSettingsPage() {
-        settingsPane = listPane("◆ 设置");
+        settingsPane = listPane("设置", "⚙️");
         return listPage(settingsPane);
     }
 
     private JScrollPane buildAccountPage() {
-        JPanel wrap = listPane("◆ 登录 / 注册");
+        JPanel wrap = listPane("登录 / 注册", "🔐");
 
         userField = new JTextField();
         passField = new javax.swing.JPasswordField();
@@ -757,10 +903,18 @@ public final class DesktopClient {
                 username = me.path("username").asText("");
                 points = me.path("points").asLong(0);
                 vipTier = me.path("vipTier").asText("");
-                navUser.setText(loggedIn ? (username + " ▼") : "登录 ▼");
-                navPoints.setText(loggedIn ? ("◆ " + points) : "");
-                navVip.setText(vipTier == null || vipTier.isBlank() ? "" : ("★ " + vipTier));
+                navUser.repaint();
+                navPoints.setText(loggedIn ? ("💰 " + points) : "");
+                navVip.setText(vipTier == null || vipTier.isBlank() ? "" : ("👑 " + vipTier));
+                // 网站：解锁了才显示「游戏」「影视」
+                final java.util.List<String> ul = new java.util.ArrayList<>();
+                for (JsonNode n : me.path("unlocked")) ul.add(n.asText(""));
+                JButton g = navLinks.get("games");
+                if (g != null) g.setVisible(ul.contains("游戏手柄"));
+                JButton m = navLinks.get("media");
+                if (m != null) m.setVisible(ul.contains("影视播放器"));
                 homeAuth.setVisible(!loggedIn);
+                if (homeLatestSection != null) homeLatestSection.setVisible(loggedIn);
             });
         } catch (Exception e) {
             // 后端还没起来

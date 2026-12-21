@@ -8,6 +8,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
@@ -44,6 +45,9 @@ public final class UiTheme {
     public static final Color TEXT = new Color(0xe0e7ff);     // --text
     public static final Color MUTED = new Color(0x94a3b8);    // --text-muted
     public static final Color BORDER = new Color(102, 252, 241, 77);   // rgba(102,252,241,.3)
+    public static final Color GOLD = new Color(0xffd700);         // --gold
+    public static final Color GOLD_BRIGHT = new Color(0xfff200);  // --gold-bright
+    public static final Color SURFACE_BG = new Color(15, 21, 53, 178);  // --surface rgba(15,21,53,.7)
 
     /**
      * --font-mono。
@@ -55,6 +59,8 @@ public final class UiTheme {
     public static final String MONO = "Microsoft YaHei UI";
     /** --font-sans 的最后一段（PingFang SC / Microsoft YaHei） */
     public static final String SANS = "Microsoft YaHei UI";
+    /** emoji 字体（雅黑没有 emoji，会显示成豆腐块） */
+    public static final String EMOJI = "Segoe UI Emoji";
 
     // —— 常用尺寸（px，1rem = 16px）——
     public static final int CONTAINER_MAX = 1100;   // .container max-width
@@ -79,6 +85,71 @@ public final class UiTheme {
     /** 无衬线字体（CSS var(--font-sans)）。 */
     public static Font sans(int style, int size) {
         return new Font(SANS, style, size);
+    }
+
+    /** emoji 字体。 */
+    public static Font emoji(int size) {
+        return new Font(EMOJI, Font.PLAIN, size);
+    }
+
+    /** .hero::before —— 顶部 60% 宽、2px 的青色渐变线。 */
+    public static JPanel heroTopLine() {
+        JPanel p = new JPanel(null) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                int w = (int) (getWidth() * 0.6);
+                int x = (getWidth() - w) / 2;
+                g2.setPaint(new GradientPaint(x, 0, new Color(102, 252, 241, 0), x + w / 2f, 0, CYAN));
+                g2.fillRect(x, 0, w / 2, 2);
+                g2.setPaint(new GradientPaint(x + w / 2f, 0, CYAN, x + w, 0, new Color(102, 252, 241, 0)));
+                g2.fillRect(x + w / 2, 0, w - w / 2, 2);
+                g2.dispose();
+            }
+
+            @Override
+            public Dimension getPreferredSize() {
+                return new Dimension(10, 2);
+            }
+        };
+        p.setOpaque(false);
+        return p;
+    }
+
+    /**
+     * .hero h1 —— 居中标题 + 三层青色辉光 + 底部 1px 边框线
+     * （h1 有 padding-bottom .5rem / border-bottom 1px var(--border)）。
+     */
+    public static JPanel heroTitleBlock(String text) {
+        final Font font = sans(Font.BOLD, 40);
+        JPanel p = new JPanel(null) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g2.setFont(font);
+                FontMetrics fm = g2.getFontMetrics();
+                int tw = fm.stringWidth(text);
+                int x = Math.max(0, (getWidth() - tw) / 2);
+                int baseline = fm.getAscent();
+                BufferedImage glow = blurred(text, font, CYAN, 16);
+                if (glow != null) g2.drawImage(glow, x - 32, baseline - fm.getAscent() - 32, null);
+                g2.setColor(CYAN_BRIGHT);
+                g2.drawString(text, x, baseline);
+                g2.setColor(BORDER);
+                g2.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
+                g2.dispose();
+            }
+
+            @Override
+            public Dimension getPreferredSize() {
+                FontMetrics fm = getFontMetrics(font);
+                return new Dimension(fm.stringWidth(text), fm.getAscent() + fm.getDescent() + 8 + 1);
+            }
+        };
+        p.setOpaque(false);
+        return p;
     }
 
     /** 霓虹描边 + 玻璃拟态的卡片边框。 */
