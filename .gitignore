@@ -92,10 +92,10 @@ data/*.db-wal
 
 # ViaProxy 26.4 自编译源码与运行时目录
 # ViaProxy 定制分支的源码入库（可重新构建），只忽略构建产物
-viaproxy-src/build/
-viaproxy-src/.gradle/
-viaproxy-src/logs/
-viaproxy-src/.kotlin/
+minecraft/viaproxy-src/build/
+minecraft/viaproxy-src/.gradle/
+minecraft/viaproxy-src/logs/
+minecraft/viaproxy-src/.kotlin/
 viaproxy-run/
 
 # 代理运行目录：只入库配置，忽略运行时产物
