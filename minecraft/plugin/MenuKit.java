@@ -19,6 +19,7 @@ import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
@@ -61,6 +62,8 @@ public class MenuKit implements Listener {
     private final Map<UUID, Location> firstPoint = new HashMap<>();
     /** 玩家 -> 第二个点。 */
     private final Map<UUID, Location> secondPoint = new HashMap<>();
+    /** 玩家 -> 等待输入参数的指令模板（菜单里点了带 %s 的指令）。 */
+    private final Map<UUID, String> pendingInput = new HashMap<>();
     /** 玩家 -> 已选中的两个点构成的领地范围（方块坐标）。 */
     private final Map<UUID, int[]> claims = new HashMap<>();
 
@@ -171,6 +174,20 @@ public class MenuKit implements Listener {
         }
     }
 
+    /**
+     * Shift+F 直接开菜单（不需要打指令）。
+     *
+     * <p>服务器收不到客户端按键，但 Shift+F = 潜行 + 交换主副手物品，
+     * 这个动作服务端能收到（PlayerSwapHandItemsEvent），所以用它当快捷键。
+     */
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+    public void onSwapHand(PlayerSwapHandItemsEvent e) {
+        final Player p = e.getPlayer();
+        if (!p.isSneaking()) return;   // 只有 Shift+F 触发，普通 F 还是交换物品
+        e.setCancelled(true);
+        openMenu(p);
+    }
+
     /** 右键 NPC 也开菜单（NPC 改名「菜单」）。 */
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onInteractEntity(PlayerInteractEntityEvent e) {
@@ -190,6 +207,21 @@ public class MenuKit implements Listener {
         if (msg.equals("/menu") || msg.equals("/菜单")) {
             e.setCancelled(true);
             Bukkit.getScheduler().runTask(plugin, () -> openMenu(e.getPlayer()));
+            return;
+        }
+        // 输入模式：这条聊天就是指令参数
+        final String template = pendingInput.remove(e.getPlayer().getUniqueId());
+        if (template != null) {
+            e.setCancelled(true);
+            if (msg.equalsIgnoreCase("cancel")) {
+                e.getPlayer().sendMessage("§7已取消");
+                return;
+            }
+            final String cmd = template.replace("%s", msg).replaceFirst("^/", "");
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                Bukkit.dispatchCommand(e.getPlayer(), cmd);
+                e.getPlayer().sendMessage("§a已执行: §f/" + cmd);
+            });
         }
     }
 
@@ -208,15 +240,21 @@ public class MenuKit implements Listener {
             inv.setItem(slot++, it);
         }
         // 指令页
+        // 带 %s 的是需要参数的：点了之后在聊天框输入，插件帮你执行
         String[][] cmds = {
                 {"§f/help", "查看帮助"},
                 {"§f/hub", "回到主城"},
                 {"§f/home", "回自己的家"},
                 {"§f/sethome", "设置家的位置"},
-                {"§f/tpa <玩家>", "传送请求"},
-                {"§f/msg <玩家> <内容>", "私聊"},
+                {"§f/tpa %s", "传送请求（输入玩家名）"},
+                {"§f/msg %s", "私聊（输入 玩家 内容）"},
                 {"§f/res", "圈地（两个点）"},
                 {"§f/deathdrop", "死亡掉落开关"},
+                {"§f/market list", "全球市场：在售商品"},
+                {"§f/market sell hand %s", "全球市场：上架手中物品（输入价格）"},
+                {"§f/market buy hand %s", "全球市场：购买（输入数量）"},
+                {"§f/market find %s", "全球市场：搜索（输入关键词）"},
+                {"§f/market history", "全球市场：交易记录"},
         };
         int c = 36;
         for (String[] cmd : cmds) {
@@ -250,8 +288,15 @@ public class MenuKit implements Listener {
         }
         String cmd = pdc.get(new NamespacedKey("starstack", "cmd"), PersistentDataType.STRING);
         if (cmd != null) {
-            e.getWhoClicked().closeInventory();
-            Bukkit.dispatchCommand(e.getWhoClicked(), cmd);
+            final Player p = (Player) e.getWhoClicked();
+            p.closeInventory();
+            if (cmd.contains("%s")) {
+                pendingInput.put(p.getUniqueId(), cmd);
+                p.sendMessage("§e请在聊天框输入参数，插件会替你执行：§f" + cmd.replace("%s", "<参数>"));
+                p.sendMessage("§7输入 §fcancel §7取消");
+            } else {
+                Bukkit.dispatchCommand(p, cmd);
+            }
         }
     }
 

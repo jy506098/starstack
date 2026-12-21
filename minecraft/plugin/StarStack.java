@@ -171,6 +171,7 @@ public class StarStack extends JavaPlugin implements Listener {
         worldRules.register();
         this.menuKit = new MenuKit(this, worldRules);
         menuKit.register();
+        new OneBlock(this).register();
 
         // Auth-timeout kick: every 1 s, scan players that joined but never authed
         // and boot them after AUTH_TIMEOUT_MS. AuthMe blocks them from doing
@@ -278,6 +279,11 @@ public class StarStack extends JavaPlugin implements Listener {
         gw.world = w;
         gw.spawnLoc = new Location(w, 0.5, 65, 0.5);
         gw.joinLoc = new Location(w, 0.5, 66, 0.5);
+        if ("survival".equals(name)) {
+            // 单方块空岛：只有 (0,60,0) 一块草方块，人站在它上面
+            gw.spawnLoc = new Location(w, 0.5, 61.0, 0.5);
+            gw.joinLoc = new Location(w, 0.5, 61.0, 0.5);
+        }
         gameWorlds.put(name, gw);
         getLogger().info("Game world ready: " + worldName);
         buildArena(w, name);
@@ -424,6 +430,22 @@ public class StarStack extends JavaPlugin implements Listener {
     // ────────── survival ──────────
     // 30×30 grass platform with 4 trees, 4 chests, and ore veins around the edges.
     void buildSurvivalArena(World w) {
+        int y = 60;
+        // 旧版本是 30x30 平台 + 树 + 箱子 —— 清掉，改成单方块空岛
+        for (int dx = -16; dx <= 16; dx++) {
+            for (int dz = -16; dz <= 16; dz++) {
+                for (int dy = -4; dy <= 10; dy++) {
+                    w.getBlockAt(dx, y + dy, dz).setType(Material.AIR);
+                }
+            }
+        }
+        w.getBlockAt(0, y, 0).setType(Material.GRASS_BLOCK);
+        w.setSpawnLocation(0, y + 1, 0);
+        return;
+    }
+
+    /** 旧版 30x30 平台（保留代码以备回退）。 */
+    void buildSurvivalArenaLegacy(World w) {
         int y = 60;
         int r = 15;
         for (int dx = -r; dx <= r; dx++) {
@@ -906,6 +928,20 @@ public class StarStack extends JavaPlugin implements Listener {
         onGlassStep(p);
     }
 
+    /** /deathdrop —— 查看/设置当前世界死亡是否掉落。 */
+    private boolean handleDeathDrop(Player p, String[] args) {
+        World w = p.getWorld();
+        if (args.length > 0 && p.hasPermission("starstack.admin")) {
+            boolean keep = args[0].equalsIgnoreCase("on") || args[0].equalsIgnoreCase("keep");
+            w.setGameRule(GameRule.KEEP_INVENTORY, keep);
+            p.sendMessage("§b" + w.getName() + " 死亡不掉落: " + (keep ? "§a开" : "§c关"));
+            return true;
+        }
+        boolean keep = Boolean.TRUE.equals(w.getGameRuleValue(GameRule.KEEP_INVENTORY));
+        p.sendMessage("§b当前世界 §f" + w.getName() + " §b死亡不掉落: " + (keep ? "§a开（死亡不掉落）" : "§c关（死亡会掉落）"));
+        return true;
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String cmd = label.toLowerCase();
@@ -918,6 +954,11 @@ public class StarStack extends JavaPlugin implements Listener {
                 p.sendMessage("§b✈ 返回主城");
                 return true;
             }
+            sender.sendMessage("Only players!");
+            return true;
+        }
+        if (cmd.equalsIgnoreCase("deathdrop")) {
+            if (sender instanceof Player p) { return handleDeathDrop(p, args); }
             sender.sendMessage("Only players!");
             return true;
         }

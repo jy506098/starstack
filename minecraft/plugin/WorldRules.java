@@ -1,6 +1,7 @@
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.Difficulty;
 import org.bukkit.WorldCreator;
@@ -77,6 +78,8 @@ public class WorldRules implements Listener {
     public void register() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         ensureWorlds();
+        // 延后一点，等世界都加载完再清要塞
+        Bukkit.getScheduler().runTaskLater(plugin, this::stripStructures, 200L);
     }
 
     // ─── 世界准备 ───────────────────────────────────────────────
@@ -324,6 +327,74 @@ public class WorldRules implements Listener {
             });
         } catch (Exception ignored) {
         }
+    }
+
+    // ─── 清掉主世界 / 创造区已有的要塞 ─────────────────────────────
+
+    /** 要塞里的方块（只在清单列出的区块、且 y<=60 的地下部分清）。 */
+    private static final java.util.Set<Material> STRUCTURE_BLOCKS = java.util.Set.of(
+            Material.STONE_BRICKS, Material.MOSSY_STONE_BRICKS, Material.CRACKED_STONE_BRICKS,
+            Material.CHISELED_STONE_BRICKS, Material.STONE_BRICK_STAIRS, Material.STONE_BRICK_SLAB,
+            Material.STONE_BRICK_WALL, Material.IRON_BARS, Material.SPAWNER,
+            Material.END_PORTAL_FRAME, Material.END_PORTAL, Material.NETHER_PORTAL,
+            Material.BOOKSHELF, Material.LADDER, Material.COBWEB,
+            Material.TORCH, Material.WALL_TORCH, Material.CHEST);
+
+    /** 读取 structures-to-strip.txt，把主世界/创造区已有的要塞清掉。 */
+    public void stripStructures() {
+        final File list = new File(plugin.getDataFolder(), "structures-to-strip.txt");
+        if (!list.isFile()) return;
+        final java.util.List<int[]> jobs = new java.util.ArrayList<>();
+        final java.util.List<World> worlds = new java.util.ArrayList<>();
+        try {
+            for (String line : java.nio.file.Files.readAllLines(list.toPath())) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                final String[] p = line.split("\\s+");
+                if (p.length < 3) continue;
+                World w = Bukkit.getWorld(p[0]);
+                if (w == null && "overworld".equals(p[0])) {
+                    // 主世界的存档目录叫 overworld，但 Bukkit 里的世界名是 world
+                    w = Bukkit.getWorld(MAIN_WORLD);
+                }
+                if (w == null) continue;
+                worlds.add(w);
+                jobs.add(new int[]{Integer.parseInt(p[1]), Integer.parseInt(p[2])});
+            }
+        } catch (Exception ex) {
+            plugin.getLogger().warning("[WorldRules] 读取要塞清单失败: " + ex.getMessage());
+            return;
+        }
+        if (jobs.isEmpty()) return;
+        plugin.getLogger().info("[WorldRules] 开始清理要塞，共 " + jobs.size() + " 个区块");
+        final int[] idx = {0};
+        final int[] removed = {0};
+        Bukkit.getScheduler().runTaskTimer(plugin, task -> {
+            for (int n = 0; n < 2 && idx[0] < jobs.size(); n++, idx[0]++) {
+                final World w = worlds.get(idx[0]);
+                final int[] cc = jobs.get(idx[0]);
+                try {
+                    final org.bukkit.Chunk ch = w.getChunkAt(cc[0], cc[1]);
+                    for (int x = 0; x < 16; x++) {
+                        for (int z = 0; z < 16; z++) {
+                            for (int y = 0; y <= 60; y++) {
+                                final org.bukkit.block.Block b = ch.getBlock(x, y, z);
+                                if (STRUCTURE_BLOCKS.contains(b.getType())) {
+                                    b.setType(Material.AIR, false);
+                                    removed[0]++;
+                                }
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                    // 单个区块失败不影响其它
+                }
+            }
+            if (idx[0] >= jobs.size()) {
+                task.cancel();
+                plugin.getLogger().info("[WorldRules] 要塞清理完成，共移除 " + removed[0] + " 个方块");
+            }
+        }, 40L, 2L);
     }
 
     // ─── 死亡掉落开关 / 资源世界 ─────────────────────────────────

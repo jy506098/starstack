@@ -6,6 +6,9 @@ commands:
     menu:
         description: Open the StarStack menu
         usage: /menu
+    deathdrop:
+        description: Show or set death drop rule of current world
+        usage: /deathdrop [on|off]
     res:
         description: Claim land (select two points)
         usage: /res [x y z]
