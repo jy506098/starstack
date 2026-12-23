@@ -61,6 +61,113 @@ public final class UiTheme {
     public static final String SANS = "Microsoft YaHei UI";
     /** emoji 字体（雅黑没有 emoji，会显示成豆腐块） */
     public static final String EMOJI = "Segoe UI Emoji";
+    /** --font-mono 的拉丁部分（中文回退到雅黑） */
+    public static final String MONO_LATIN = "Consolas";
+
+    private static final BufferedImage PROBE = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+
+    public static Font latinFont(int size, int style) {
+        return new Font(MONO_LATIN, style, size);
+    }
+
+    public static Font cjkFont(int size, int style) {
+        return new Font(SANS, style, size);
+    }
+
+    private static boolean isLatin(char c) {
+        return c < 0x2E80;
+    }
+
+    private static Font fontFor(char c, int size, int style, boolean monoLatin) {
+        return (monoLatin && isLatin(c)) ? latinFont(size, style) : cjkFont(size, style);
+    }
+
+    private static FontMetrics fm(Font f) {
+        return PROBE.createGraphics().getFontMetrics(f);
+    }
+
+    public static int mixedAscent(int size, int style) {
+        return Math.max(fm(latinFont(size, style)).getAscent(), fm(cjkFont(size, style)).getAscent());
+    }
+
+    public static int mixedDescent(int size, int style) {
+        return Math.max(fm(latinFont(size, style)).getDescent(), fm(cjkFont(size, style)).getDescent());
+    }
+
+    public static int mixedHeight(int size, int style) {
+        return mixedAscent(size, style) + mixedDescent(size, style) + 4;
+    }
+
+    /** 混排文本宽度（拉丁 Consolas + 中文雅黑，带字间距）。 */
+    public static int mixedWidth(String text, int size, int style, double spacingEm, boolean monoLatin) {
+        if (text == null || text.isEmpty()) return 0;
+        int w = 0;
+        for (int i = 0; i < text.length(); i++) {
+            Font f = fontFor(text.charAt(i), size, style, monoLatin);
+            w += fm(f).stringWidth(String.valueOf(text.charAt(i)));
+            if (i < text.length() - 1) w += (int) Math.round(spacingEm * size);
+        }
+        return w;
+    }
+
+    /** 绘制混排文本，返回结束时的 x。 */
+    public static int drawMixed(Graphics2D g2, String text, int x, int baseline, int size, int style,
+                                Color color, double spacingEm, boolean monoLatin) {
+        if (text == null || text.isEmpty()) return x;
+        g2.setColor(color);
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            Font f = fontFor(c, size, style, monoLatin);
+            g2.setFont(f);
+            String s = String.valueOf(c);
+            g2.drawString(s, x, baseline);
+            x += g2.getFontMetrics().stringWidth(s);
+            if (i < text.length() - 1) x += (int) Math.round(spacingEm * size);
+        }
+        return x;
+    }
+
+    /** CSS text-shadow：把文字画到离屏图上再高斯模糊。 */
+    public static void drawGlow(Graphics2D g2, String text, int x, int baseline, int size, int style,
+                                int radius, double spacingEm, boolean monoLatin) {
+        try {
+            int w = mixedWidth(text, size, style, spacingEm, monoLatin);
+            int pad = radius * 2;
+            int asc = mixedAscent(size, style);
+            int h = asc + mixedDescent(size, style);
+            BufferedImage src = new BufferedImage(Math.max(1, w + pad * 2), Math.max(1, h + pad * 2),
+                    BufferedImage.TYPE_INT_ARGB);
+            Graphics2D sg = src.createGraphics();
+            sg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            drawMixed(sg, text, pad, pad + asc, size, style, new Color(102, 252, 241, 200), spacingEm, monoLatin);
+            sg.dispose();
+            BufferedImage out = blur(src, radius);
+            if (out != null) g2.drawImage(out, x - pad, baseline - asc - pad, null);
+        } catch (Throwable ignored) {
+            // 辉光失败不影响文字本身
+        }
+    }
+
+    /** 高斯模糊（可分离卷积）。 */
+    public static BufferedImage blur(BufferedImage src, int radius) {
+        try {
+            float[] k = new float[radius * 2 + 1];
+            float sigma = radius / 2f;
+            float sum = 0;
+            for (int i = -radius; i <= radius; i++) {
+                float v = (float) Math.exp(-(i * i) / (2 * sigma * sigma));
+                k[i + radius] = v;
+                sum += v;
+            }
+            for (int i = 0; i < k.length; i++) k[i] /= sum;
+            ConvolveOp h = new ConvolveOp(new Kernel(k.length, 1, k), ConvolveOp.EDGE_NO_OP, null);
+            ConvolveOp v = new ConvolveOp(new Kernel(1, k.length, k), ConvolveOp.EDGE_NO_OP, null);
+            return v.filter(h.filter(src, null), null);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
 
     // —— 常用尺寸（px，1rem = 16px）——
     public static final int CONTAINER_MAX = 1100;   // .container max-width
@@ -121,22 +228,18 @@ public final class UiTheme {
      * （h1 有 padding-bottom .5rem / border-bottom 1px var(--border)）。
      */
     public static JPanel heroTitleBlock(String text) {
-        final Font font = sans(Font.BOLD, 40);
         JPanel p = new JPanel(null) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                         RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g2.setFont(font);
-                FontMetrics fm = g2.getFontMetrics();
-                int tw = fm.stringWidth(text);
+                int size = 40;
+                int tw = mixedWidth(text, size, Font.BOLD, 0.1, true);
                 int x = Math.max(0, (getWidth() - tw) / 2);
-                int baseline = fm.getAscent();
-                BufferedImage glow = blurred(text, font, CYAN, 16);
-                if (glow != null) g2.drawImage(glow, x - 32, baseline - fm.getAscent() - 32, null);
-                g2.setColor(CYAN_BRIGHT);
-                g2.drawString(text, x, baseline);
+                int baseline = mixedAscent(size, Font.BOLD);
+                drawGlow(g2, text, x, baseline, size, Font.BOLD, 16, 0.1, true);
+                drawMixed(g2, text, x, baseline, size, Font.BOLD, CYAN_BRIGHT, 0.1, true);
                 g2.setColor(BORDER);
                 g2.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
                 g2.dispose();
@@ -144,8 +247,9 @@ public final class UiTheme {
 
             @Override
             public Dimension getPreferredSize() {
-                FontMetrics fm = getFontMetrics(font);
-                return new Dimension(fm.stringWidth(text), fm.getAscent() + fm.getDescent() + 8 + 1);
+                int size = 40;
+                return new Dimension(mixedWidth(text, size, Font.BOLD, 0.1, true),
+                        mixedAscent(size, Font.BOLD) + mixedDescent(size, Font.BOLD) + 8 + 1);
             }
         };
         p.setOpaque(false);
@@ -204,9 +308,8 @@ public final class UiTheme {
     }
 
     /** .nav-brand：等宽 1.1rem 大写 + 字间距 .1em + 青色辉光。 */
-    public static JLabel brand(String text) {
-        JLabel l = glowLabel(text, mono(Font.BOLD, 18), CYAN, 6);
-        return l;
+    public static JComponent brand(String text) {
+        return new MixedLabel(text, 18, Font.BOLD, CYAN, 0.1, true).glow(6);
     }
 
     /** .nav-links a：.85rem 大写、次要色。 */
@@ -327,9 +430,9 @@ public final class UiTheme {
         try {
             BufferedImage probe = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
             Graphics2D pg = probe.createGraphics();
-            FontMetrics fm = pg.getFontMetrics(font);
-            int tw = fm.stringWidth(text);
-            int th = fm.getHeight();
+            FontMetrics m = pg.getFontMetrics(font);
+            int tw = m.stringWidth(text);
+            int th = m.getHeight();
             pg.dispose();
 
             int pad = radius * 2;
@@ -338,22 +441,9 @@ public final class UiTheme {
             sg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             sg.setFont(font);
             sg.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 200));
-            sg.drawString(text, pad, pad + fm.getAscent());
+            sg.drawString(text, pad, pad + m.getAscent());
             sg.dispose();
-
-            float[] k = new float[radius * 2 + 1];
-            float sigma = radius / 2f;
-            float sum = 0;
-            for (int i = -radius; i <= radius; i++) {
-                float v = (float) Math.exp(-(i * i) / (2 * sigma * sigma));
-                k[i + radius] = v;
-                sum += v;
-            }
-            for (int i = 0; i < k.length; i++) k[i] /= sum;
-
-            ConvolveOp h = new ConvolveOp(new Kernel(k.length, 1, k), ConvolveOp.EDGE_NO_OP, null);
-            ConvolveOp v = new ConvolveOp(new Kernel(1, k.length, k), ConvolveOp.EDGE_NO_OP, null);
-            return v.filter(h.filter(src, null), null);
+            return blur(src, radius);
         } catch (Throwable t) {
             return null;
         }

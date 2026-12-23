@@ -124,8 +124,25 @@ public final class BungeeForwarding {
         return null;
     }
 
-    /** 客户端真实 IP。 */
+    /**
+     * 客户端真实 IP。
+     *
+     * <p>必须用连接的远端地址，不能用握手里的主机名 —— Paper 校验第 2 段必须是合法 IP，
+     * 填主机名（jy.yoliyo.cn / DESKTOP-F42ULT）会被拒：
+     * "If you wish to use IP forwarding, please enable it in your BungeeCord config as well!"
+     */
     private static String clientIp(final ProxyConnection proxyConnection) {
+        try {
+            final java.net.SocketAddress remote = proxyConnection.getC2P().remoteAddress();
+            if (remote instanceof java.net.InetSocketAddress isa) {
+                final java.net.InetAddress addr = isa.getAddress();
+                if (addr != null) return addr.getHostAddress();
+                final String host = isa.getHostString();
+                if (host != null && !host.isBlank()) return host;
+            }
+        } catch (Throwable ignored) {
+            // 拿不到就用握手里的地址兜底
+        }
         final HostAndPort address = proxyConnection.getClientHandshakeAddress();
         if (address == null) return "127.0.0.1";
         final String host = address.getHost();

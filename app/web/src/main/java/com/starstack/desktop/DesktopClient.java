@@ -73,8 +73,8 @@ public final class DesktopClient {
     private JPanel content;
 
     // 导航栏
-    private JLabel navPoints;
-    private JLabel navVip;
+    private MixedLabel navPoints;
+    private MixedLabel navVip;
     private JButton navUser;
     private JPopupMenu userMenu;
 
@@ -259,7 +259,7 @@ public final class DesktopClient {
                 g2.dispose();
             }
         };
-        nav.setBackground(UiTheme.BG1);
+        nav.setBackground(new Color(10, 14, 39, 217));   // rgba(10,14,39,.85)
         nav.setBorder(BorderFactory.createEmptyBorder(
                 UiTheme.NAV_PAD_V, UiTheme.NAV_PAD_H, UiTheme.NAV_PAD_V + 1, UiTheme.NAV_PAD_H));
 
@@ -277,8 +277,8 @@ public final class DesktopClient {
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         right.setBackground(UiTheme.BG1);
-        navPoints = UiTheme.perk("");
-        navVip = UiTheme.perk("");
+        navPoints = new MixedLabel("", 14, java.awt.Font.PLAIN, UiTheme.MUTED, 0.02, true);
+        navVip = new MixedLabel("", 14, java.awt.Font.PLAIN, UiTheme.MUTED, 0.02, true);
         navUser = new UserTrigger();
         right.add(navPoints);
         right.add(navVip);
@@ -327,9 +327,9 @@ public final class DesktopClient {
 
         @Override
         public Dimension getPreferredSize() {
-            Dimension d = super.getPreferredSize();
-            d.width += getFontMetrics(getFont()).stringWidth("> ");
-            return d;
+            int w = UiTheme.mixedWidth(getText(), 14, java.awt.Font.PLAIN, 0.05, true)
+                    + UiTheme.mixedWidth("> ", 14, java.awt.Font.PLAIN, 0.05, true);
+            return new Dimension(w + 28, UiTheme.mixedHeight(14, java.awt.Font.PLAIN) + 14);
         }
 
         @Override
@@ -350,17 +350,16 @@ public final class DesktopClient {
                 g2.setColor(UiTheme.BORDER);
                 g2.drawRect(0, 0, w - 1, h - 1);
             }
-            g2.setFont(getFont());
-            java.awt.FontMetrics fm = g2.getFontMetrics();
+            int size = 14;
             int x = 14;
-            int y = (h + fm.getAscent() - fm.getDescent()) / 2;
+            int y = (h + UiTheme.mixedAscent(size, java.awt.Font.PLAIN)
+                    - UiTheme.mixedDescent(size, java.awt.Font.PLAIN)) / 2;
             if (active) {
-                g2.setColor(UiTheme.MAGENTA);
-                g2.drawString("> ", x, y);
-                x += fm.stringWidth("> ");
+                x = UiTheme.drawMixed(g2, "> ", x, y, size, java.awt.Font.PLAIN,
+                        UiTheme.MAGENTA, 0.05, true);
             }
-            g2.setColor(active ? UiTheme.CYAN_BRIGHT : (hover ? UiTheme.CYAN : UiTheme.MUTED));
-            g2.drawString(getText(), x, y);
+            UiTheme.drawMixed(g2, getText(), x, y, size, java.awt.Font.PLAIN,
+                    active ? UiTheme.CYAN_BRIGHT : (hover ? UiTheme.CYAN : UiTheme.MUTED), 0.05, true);
             g2.dispose();
         }
     }
@@ -606,7 +605,7 @@ public final class DesktopClient {
         wrap.setOpaque(false);
         wrap.setLayout(new ColumnLayout(0));
         wrap.setBorder(BorderFactory.createEmptyBorder(
-                UiTheme.HERO_PAD_V, UiTheme.HERO_PAD_H + 24, 40, UiTheme.HERO_PAD_H + 24));
+                UiTheme.HERO_PAD_V, UiTheme.NAV_PAD_H, 40, UiTheme.NAV_PAD_H));
         return wrap;
     }
 
@@ -618,17 +617,14 @@ public final class DesktopClient {
     private JPanel sectionTitle(String text, String emoji) {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         row.setOpaque(false);
-        JLabel slash = new JLabel("// ");
-        slash.setFont(UiTheme.mono(java.awt.Font.BOLD, 20));
-        slash.setForeground(UiTheme.MAGENTA);
-        row.add(slash);
+        row.add(new MixedLabel("// ", 19, java.awt.Font.BOLD, UiTheme.MAGENTA, 0.05, true));
         if (emoji != null && !emoji.isEmpty()) {
             JLabel e = new JLabel(emoji + " ");
-            e.setFont(UiTheme.emoji(20));
+            e.setFont(UiTheme.emoji(19));
             e.setForeground(UiTheme.TEXT);
             row.add(e);
         }
-        row.add(UiTheme.sectionTitle(text));
+        row.add(new MixedLabel(text, 19, java.awt.Font.BOLD, UiTheme.CYAN, 0.05, true));
         markFill(row);
         return row;
     }
@@ -654,15 +650,14 @@ public final class DesktopClient {
     private JScrollPane buildHomePage() {
         JPanel wrap = column();
         // .container 的 2rem 上边距 + .hero::before 的渐变线
-        wrap.setBorder(BorderFactory.createEmptyBorder(32, UiTheme.HERO_PAD_H + 24, 40, UiTheme.HERO_PAD_H + 24));
+        wrap.setBorder(BorderFactory.createEmptyBorder(32, UiTheme.NAV_PAD_H, 40, UiTheme.NAV_PAD_H));
 
         JPanel topLine = UiTheme.heroTopLine();
         markFill(topLine);
         wrap.add(topLine);
         wrap.add(Box.createVerticalStrut(UiTheme.HERO_PAD_V));
 
-        JPanel title = UiTheme.heroTitleBlock("欢迎来到星栈");
-        markFill(title);
+        JPanel title = heroBox(UiTheme.heroTitleBlock("欢迎来到星栈"));
         wrap.add(title);
         wrap.add(Box.createVerticalStrut(16));
 
@@ -672,13 +667,11 @@ public final class DesktopClient {
         JLabel spark = new JLabel("✨");
         spark.setFont(UiTheme.emoji(17));
         sub.add(spark);
-        markCenter(sub);
-        wrap.add(sub);
+        wrap.add(heroBoxCenter(sub));
         wrap.add(Box.createVerticalStrut(16));
 
         homeAuth = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
         homeAuth.setOpaque(false);
-        markCenter(homeAuth);
         JButton login = NeonComponents.cutButton("登录", UiTheme.BTN_CUT,
                 UiTheme.CYAN, UiTheme.CYAN_BRIGHT, new Color(102, 252, 241, 38));
         login.addActionListener(e -> go("account"));
@@ -687,7 +680,7 @@ public final class DesktopClient {
         reg.addActionListener(e -> go("account"));
         homeAuth.add(login);
         homeAuth.add(reg);
-        wrap.add(homeAuth);
+        wrap.add(heroBoxCenter(homeAuth));
         wrap.add(Box.createVerticalStrut(UiTheme.HERO_PAD_V));
 
         // ── 快速开始 ──
@@ -720,6 +713,26 @@ public final class DesktopClient {
         return scrollPage(wrap);
     }
 
+    /** .hero 的 1rem 左右内边距（子元素撑满）。 */
+    private JPanel heroBox(JComponent c) {
+        JPanel box = new JPanel(new BorderLayout());
+        box.setOpaque(false);
+        box.setBorder(BorderFactory.createEmptyBorder(0, UiTheme.HERO_PAD_H, 0, UiTheme.HERO_PAD_H));
+        box.add(c, BorderLayout.CENTER);
+        markFill(box);
+        return box;
+    }
+
+    /** .hero 的 1rem 左右内边距（子元素居中）。 */
+    private JPanel heroBoxCenter(JComponent c) {
+        JPanel box = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        box.setOpaque(false);
+        box.setBorder(BorderFactory.createEmptyBorder(0, UiTheme.HERO_PAD_H, 0, UiTheme.HERO_PAD_H));
+        box.add(c);
+        markFill(box);
+        return box;
+    }
+
     /** 快速开始的一行：emoji + 可点的链接 + 说明。 */
     private JPanel perkRow(String emoji, String link, String desc, String page) {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -729,9 +742,7 @@ public final class DesktopClient {
         JLabel g = new JLabel(emoji + " ");
         g.setFont(UiTheme.emoji(16));
         g.setForeground(UiTheme.TEXT);
-        JLabel a = new JLabel(link);
-        a.setFont(UiTheme.mono(java.awt.Font.PLAIN, 14));
-        a.setForeground(UiTheme.CYAN);
+        MixedLabel a = new MixedLabel(link, 14, java.awt.Font.PLAIN, UiTheme.CYAN, 0.02, true);
         a.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         a.addMouseListener(new MouseAdapter() {
             @Override
@@ -741,15 +752,15 @@ public final class DesktopClient {
 
             @Override
             public void mouseEntered(MouseEvent e) {
-                a.setForeground(UiTheme.CYAN_BRIGHT);
+                a.color(UiTheme.CYAN_BRIGHT).repaint();
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
-                a.setForeground(UiTheme.CYAN);
+                a.color(UiTheme.CYAN).repaint();
             }
         });
-        JLabel d = UiTheme.perk(" — " + desc);
+        MixedLabel d = new MixedLabel(" — " + desc, 14, java.awt.Font.PLAIN, UiTheme.MUTED, 0.02, true);
         row.add(g);
         row.add(a);
         row.add(d);
@@ -951,14 +962,16 @@ public final class DesktopClient {
         JPanel card = NeonComponents.messageCard(UiTheme.ITEM_CUT);
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
-        header.add(UiTheme.author(name), BorderLayout.WEST);
-        header.add(UiTheme.time(time), BorderLayout.EAST);
+        header.add(new MixedLabel("@" + name, 16, java.awt.Font.BOLD, UiTheme.CYAN, 0.02, true).glow(5),
+                BorderLayout.WEST);
+        header.add(new MixedLabel(time, 13, java.awt.Font.PLAIN, UiTheme.MUTED, 0.02, true),
+                BorderLayout.EAST);
         card.add(header, BorderLayout.NORTH);
 
-        // 正文用 HTML 固定宽度，文字才会像网页一样自动换行
+        // 正文用 HTML 固定宽度，文字才会像网页一样自动换行（.message-content 继承 16px）
         JLabel body = new JLabel("<html><body style='width:860px'>"
                 + escapeHtml(msg) + "</body></html>");
-        body.setFont(UiTheme.sans(java.awt.Font.PLAIN, 14));
+        body.setFont(UiTheme.sans(java.awt.Font.PLAIN, 16));
         body.setForeground(UiTheme.TEXT);
         card.add(body, BorderLayout.CENTER);
         return card;

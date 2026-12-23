@@ -25,14 +25,35 @@ public final class NeonComponents {
     private NeonComponents() {
     }
 
-    /** .settings-section —— 半透明面板 + 1px 描边 + 四角切 8px。 */
+    /** .settings-section —— 半透明面板 + 1px 描边 + 四角切 8px + 阴影。 */
     public static JPanel sectionPanel() {
+        final java.awt.image.BufferedImage[] shadowCache = new java.awt.image.BufferedImage[1];
+        final int[] shadowSize = new int[2];
         JPanel p = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 int w = getWidth(), h = getHeight(), c = 8;
+                // box-shadow: 0 4px 20px rgba(0,0,0,.5) —— 画在面板下面
+                try {
+                    if (shadowCache[0] == null || shadowSize[0] != w || shadowSize[1] != h) {
+                        int pad = 24;
+                        java.awt.image.BufferedImage sh = new java.awt.image.BufferedImage(
+                                w + pad * 2, h + pad * 2, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                        Graphics2D sg = sh.createGraphics();
+                        sg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                        sg.setColor(new Color(0, 0, 0, 128));
+                        sg.fillRoundRect(pad, pad, w, h, 8, 8);
+                        sg.dispose();
+                        shadowCache[0] = UiTheme.blur(sh, 10);
+                        shadowSize[0] = w;
+                        shadowSize[1] = h;
+                    }
+                    if (shadowCache[0] != null) g2.drawImage(shadowCache[0], -24, -24 + 4, null);
+                } catch (Throwable ignored) {
+                    // 阴影失败不影响面板
+                }
                 Path2D path = new Path2D.Double();
                 path.moveTo(0, c);
                 path.lineTo(c, 0);
@@ -82,7 +103,17 @@ public final class NeonComponents {
                 g2.setStroke(new java.awt.BasicStroke(1f));
                 g2.draw(p);
                 g2.dispose();
-                super.paintComponent(g);
+                // 文字自己画：等宽拉丁 + 雅黑中文，带 .05em 字间距（.btn 的 letter-spacing）
+                java.awt.Graphics2D tg = (java.awt.Graphics2D) g.create();
+                tg.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,
+                        java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                int size = 14;
+                int tw = UiTheme.mixedWidth(getText(), size, java.awt.Font.BOLD, 0.05, true);
+                int x = (getWidth() - tw) / 2;
+                int y = (getHeight() + UiTheme.mixedAscent(size, java.awt.Font.BOLD)
+                        - UiTheme.mixedDescent(size, java.awt.Font.BOLD)) / 2;
+                UiTheme.drawMixed(tg, getText(), x, y, size, java.awt.Font.BOLD, getForeground(), 0.05, true);
+                tg.dispose();
             }
         };
         b.setFont(UiTheme.mono(java.awt.Font.BOLD, 14));
