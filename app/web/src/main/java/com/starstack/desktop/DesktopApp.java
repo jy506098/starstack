@@ -57,9 +57,12 @@ public final class DesktopApp {
 
         // 后端跑在主线程上（阻塞）。这样即使界面起不来，进程也不会退出——
         // 主线程本身就是非守护线程，JVM 会一直活着。
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> trace("SHUTDOWN HOOK"), "starstack-shutdown"));
         try {
             com.starstack.StarStackApplication.startServer(dataDir);
+            trace("backend run() returned");
         } catch (Throwable t) {
+            trace("backend FAILED: " + t);
             System.err.println("[StarStack] 后端启动失败: " + t);
             System.exit(1);
         }

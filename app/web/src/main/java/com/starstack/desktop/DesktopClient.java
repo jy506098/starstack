@@ -101,6 +101,9 @@ public final class DesktopClient {
     private javax.swing.JPasswordField passField;
     private JTextField phoneField;
 
+    private java.awt.TrayIcon tray;
+    private java.awt.Image appIcon;
+
     private String currentPage = "home";
     private final Map<String, JButton> navLinks = new LinkedHashMap<>();
     private JComponent homeLatestSection;
@@ -132,7 +135,13 @@ public final class DesktopClient {
         frame.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
-                System.exit(0);
+                // 关闭按钮只隐藏窗口：网站（后端）继续运行，托盘图标可以再打开或退出
+                DesktopApp.trace("windowClosing -> hide");
+                frame.setVisible(false);
+                if (tray != null) {
+                    tray.displayMessage("StarStack", "网站仍在运行。右键托盘图标可显示窗口或退出。",
+                            java.awt.TrayIcon.MessageType.INFO);
+                }
             }
         });
 
@@ -169,6 +178,7 @@ public final class DesktopClient {
         frame.setContentPane(bg);
         applyIcon();
         frame.setVisible(true);
+        DesktopApp.trace("frame visible " + frame.getSize());
 
         // 后端要二十多秒才起来：没连上时每 5 秒重试，连上后每 15 秒刷新
         // 调试用：把界面直接渲染成 PNG（不依赖窗口是否在前台）
@@ -192,12 +202,84 @@ public final class DesktopClient {
             st.start();
         }
 
+        installTray();
+        startKeepAlive();
+
         refreshAsync();
         javax.swing.Timer timer = new javax.swing.Timer(5000, e -> {
             if (!connected || (++tick % 3 == 0)) refreshAsync();
         });
         timer.setRepeats(true);
         timer.start();
+    }
+
+    /** 托盘图标：窗口隐藏后从这里显示或退出。 */
+    private void installTray() {
+        if (!java.awt.SystemTray.isSupported()) {
+            DesktopApp.trace("tray not supported");
+            return;
+        }
+        try {
+            java.awt.Image img = appIcon;
+            if (img == null) {
+                java.awt.image.BufferedImage bi = new java.awt.image.BufferedImage(16, 16,
+                        java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                java.awt.Graphics2D g = bi.createGraphics();
+                g.setColor(UiTheme.CYAN);
+                g.fillOval(1, 1, 14, 14);
+                g.dispose();
+                img = bi;
+            }
+            java.awt.PopupMenu menu = new java.awt.PopupMenu();
+            java.awt.MenuItem show = new java.awt.MenuItem("显示窗口");
+            show.addActionListener(e -> showWindow());
+            java.awt.MenuItem quit = new java.awt.MenuItem("退出 StarStack");
+            quit.addActionListener(e -> {
+                DesktopApp.trace("tray quit");
+                System.exit(0);
+            });
+            menu.add(show);
+            menu.add(quit);
+            tray = new java.awt.TrayIcon(img, "StarStack（网站运行中）", menu);
+            tray.setImageAutoSize(true);
+            tray.addActionListener(e -> showWindow());
+            java.awt.SystemTray.getSystemTray().add(tray);
+            DesktopApp.trace("tray installed");
+        } catch (Throwable t) {
+            DesktopApp.trace("tray failed: " + t);
+        }
+    }
+
+    private void showWindow() {
+        SwingUtilities.invokeLater(() -> {
+            if (frame == null || !frame.isDisplayable()) {
+                show();
+                return;
+            }
+            frame.setVisible(true);
+            frame.toFront();
+            frame.requestFocus();
+        });
+    }
+
+    /**
+     * 保活线程（非守护）。
+     *
+     * <p>窗口隐藏后 AWT 的事件线程会结束，而 Tomcat 的线程是守护线程，
+     * 没有这个线程 JVM 会直接退出，网站就跟着没了。
+     */
+    private void startKeepAlive() {
+        Thread t = new Thread(() -> {
+            while (true) {
+                try {
+                    Thread.sleep(60_000L);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }, "starstack-keepalive");
+        t.setDaemon(false);
+        t.start();
     }
 
     /** 窗口 / 任务栏图标：优先用包内的 icon.png，其次安装目录里的。 */
@@ -217,6 +299,7 @@ public final class DesktopClient {
                 }
             }
             if (img == null) return;
+            appIcon = img;
             frame.setIconImage(img);
             try { java.awt.Taskbar.getTaskbar().setIconImage(img); } catch (Throwable ignored) { }
         } catch (Throwable ignored) {
