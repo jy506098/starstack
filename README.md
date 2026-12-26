@@ -78,3 +78,4 @@ mc/                                  Paper 服务端插件（独立模块，未�
 
 最近一次迁移：从 Flask + vanilla JS 迁移到 Spring Boot + TS（2026 年 10 月）。
 原 `app/client/`、`app/website/`、`dist/StarStack.exe` 已删除。
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/jy506098/starstack)
